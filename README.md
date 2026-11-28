@@ -151,22 +151,32 @@ SFO-VND_GreenWasteRouting/
 
 ---
 
-## 🛠️ 6. Cài đặt và Chạy kiểm thử Step 2 (Quickstart)
+## 🛠️ 6. Khóa đầu vào Step 2 sang Step 3 (Input Data Contract & Lock)
+
+* **Mã commit khóa dữ liệu đầu vào Step 2:** `fc4f074` (`chinh sua file theo gop y cua thay` — hoàn thiện Strict Validation, xóa bỏ `dropna()`, xóa cắt giảm demand và xóa hoàn toàn Haversine fallback).
+* **Tệp metadata khóa đầu vào & hash kiểm chứng:** `results/step3/step2_input_lock.json`.
+* **Môi trường phát triển chuẩn:** Windows 11 64-bit, Python 3.13, `osmnx 2.1.1`, `vrplib 2.2.0`, `networkx 3.6.1`, `geopandas 1.2.0`, `pandas 3.0.3`, `numpy 2.4.5`, `pytest 9.0.3`.
+
+| Bộ dữ liệu khóa | Đường dẫn chuẩn | Quy mô & Cấu hình | Đơn vị gốc |
+| :--- | :--- | :--- | :--- |
+| **Toy Instance** | `data/toy/toy_12_points.csv`, `toy_instance.json`, `toy_feasible_routes.json` | $n = 12$ khách + 1 Depot (`ID=0`), $K = 3, Q = 200\text{ kg}$, $\sum q_i = 420\text{ kg}$ | Khoảng cách: `m`, Tải trọng: `kg` |
+| **Case Study Phường Tây Thạnh** | `data/ward/processed/collection_points.csv`, `distance_matrix.csv`, `scenario.json`, `feasible_routes.json` | $n = 50$ khách + 1 Depot (`ID=0`), $K = 4, Q = 1.500\text{ kg}$, $\sum q_i = 3.345\text{ kg}$, ma trận có hướng $51 \times 51$ (SCC 868 nút) | Khoảng cách: `m`, Tải trọng: `kg`, Nhiên liệu: `L`, Chi phí: `VND`, Phát thải: `kg CO2` |
+| **Benchmark CVRPLIB** | `data/benchmarks/raw/*.vrp`, `*.sol`, `results/benchmark_metadata.csv` | 6 bộ: `E-n33-k4`, `B-n50-k7`, `E-n51-k5`, `A-n53-k7`, `A-n60-k9`, `E-n76-k7` | Khoảng cách nguyên chuẩn TSPLIB `EUC_2D` (`nint`) — tách biệt hoàn toàn với $\text{CO}_2$ |
+
+---
+
+## 🧪 7. Cài đặt và Chạy kiểm thử (Quickstart)
 
 ```bash
-# 1. Kích hoạt môi trường Python (Python 3.13)
-# Trên Windows PowerShell / Command Prompt:
-.venv\Scripts\activate
+# 1. Cài đặt các thư viện phụ thuộc đã khóa phiên bản
+py -m pip install -r requirements.txt
 
-# 2. Cài đặt các thư viện phụ thuộc đã khóa phiên bản
-pip install -r requirements.txt
+# 2. Chạy bộ kiểm định chất lượng dữ liệu 30/30 tiêu chí Step 2
+py tests/validate_dataset.py
 
-# 3. Chạy bộ kiểm định chất lượng dữ liệu 7 Suite (Công việc 2.7)
-python tests/validate_dataset.py
+# 3. Xuất nghiệm cơ sở Greedy Baseline & log trace Step 3 (Toy + CVRPLIB + Tây Thạnh)
+py src/core/run_step3_quang.py
 
-# 4. Chạy toàn bộ các bài kiểm thử tự động (57/57 tests PASS)
-python -m pytest tests/
-
-# 5. Kiểm tra đọc bộ dữ liệu Benchmark CVRPLIB (Công việc 2.3)
-python src/core/cvrplib_loader.py
+# 4. Chạy toàn bộ các bài kiểm thử tự động Pytest (Step 2 + Step 3)
+py -m pytest tests/ -v
 ```

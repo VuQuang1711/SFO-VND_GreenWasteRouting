@@ -1,0 +1,879 @@
+{
+  "instance_name": "Toy_12_Points_CVRP",
+  "step2_locked_commit": "fc4f074",
+  "baseline_note": "Before là nghiệm cơ sở được sinh bởi thuật toán tham lam (Greedy Nearest Neighbor có ràng buộc tải trọng), chỉ dùng làm mốc tham chiếu kỹ thuật ban đầu, KHÔNG phải tuyến vận hành thực tế của đơn vị thu gom.",
+  "config": {
+    "num_customers": 12,
+    "depot_index": 0,
+    "K_available": 3,
+    "capacity_Q_kg": 200.0,
+    "distance_unit": "m",
+    "tie_break_rule": "Ưu tiên point_id nhỏ hơn khi d(current, candidate) bằng nhau"
+  },
+  "summary": {
+    "status": "FEASIBLE",
+    "is_valid": true,
+    "K_available": 3,
+    "K_active": 3,
+    "K_standby": 0,
+    "total_load_kg": 420.0,
+    "total_distance_m": 380.0,
+    "total_distance_km": 0.38,
+    "preliminary_fuel_liters": 0.047008,
+    "preliminary_co2_kg": 0.125982,
+    "preliminary_variable_fuel_cost_vnd": 1057.67,
+    "runtime_seconds": 0.000815
+  },
+  "comparison_vs_step2_witness": {
+    "step2_witness_routes": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        0
+      ],
+      [
+        0,
+        5,
+        6,
+        7,
+        8,
+        0
+      ],
+      [
+        0,
+        9,
+        10,
+        11,
+        12,
+        0
+      ]
+    ],
+    "step2_witness_distance_m": 309.36,
+    "greedy_routes": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        9,
+        12,
+        0
+      ],
+      [
+        0,
+        5,
+        6,
+        7,
+        8,
+        11,
+        0
+      ],
+      [
+        0,
+        10,
+        0
+      ]
+    ],
+    "greedy_distance_m": 380.0,
+    "distance_diff_m": 70.64,
+    "distance_diff_pct": 22.83
+  },
+  "routes": [
+    [
+      0,
+      1,
+      2,
+      3,
+      4,
+      9,
+      12,
+      0
+    ],
+    [
+      0,
+      5,
+      6,
+      7,
+      8,
+      11,
+      0
+    ],
+    [
+      0,
+      10,
+      0
+    ]
+  ],
+  "per_edge_trace": [
+    {
+      "vehicle_id": 1,
+      "route": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        9,
+        12,
+        0
+      ],
+      "customer_ids": [
+        1,
+        2,
+        3,
+        4,
+        9,
+        12
+      ],
+      "num_customers": 6,
+      "route_load_kg": 200.0,
+      "capacity_kg": 200.0,
+      "utilization_pct": 100.0,
+      "route_distance": 160.84,
+      "distance_unit": "m",
+      "edges": [
+        {
+          "edge_seq": 1,
+          "from_node": 0,
+          "to_node": 1,
+          "directed_distance": 22.36,
+          "reverse_distance": 22.36,
+          "is_asymmetric": false,
+          "picked_up_after_from_kg": 0.0,
+          "cumulative_load_kg": 0.0,
+          "distance_km": 0.02236,
+          "fuel_liters": 0.002683,
+          "co2_kg": 0.007191,
+          "variable_fuel_cost_vnd": 60.37
+        },
+        {
+          "edge_seq": 2,
+          "from_node": 1,
+          "to_node": 2,
+          "directed_distance": 14.14,
+          "reverse_distance": 14.14,
+          "is_asymmetric": false,
+          "picked_up_after_from_kg": 30.0,
+          "cumulative_load_kg": 30.0,
+          "distance_km": 0.01414,
+          "fuel_liters": 0.001714,
+          "co2_kg": 0.004593,
+          "variable_fuel_cost_vnd": 38.56
+        },
+        {
+          "edge_seq": 3,
+          "from_node": 2,
+          "to_node": 3,
+          "directed_distance": 10.0,
+          "reverse_distance": 10.0,
+          "is_asymmetric": false,
+          "picked_up_after_from_kg": 45.0,
+          "cumulative_load_kg": 75.0,
+          "distance_km": 0.01,
+          "fuel_liters": 0.00123,
+          "co2_kg": 0.003296,
+          "variable_fuel_cost_vnd": 27.68
+        },
+        {
+          "edge_seq": 4,
+          "from_node": 3,
+          "to_node": 4,
+          "directed_distance": 20.0,
+          "reverse_distance": 20.0,
+          "is_asymmetric": false,
+          "picked_up_after_from_kg": 25.0,
+          "cumulative_load_kg": 100.0,
+          "distance_km": 0.02,
+          "fuel_liters": 0.00248,
+          "co2_kg": 0.006646,
+          "variable_fuel_cost_vnd": 55.8
+        },
+        {
+          "edge_seq": 5,
+          "from_node": 4,
+          "to_node": 9,
+          "directed_distance": 36.06,
+          "reverse_distance": 36.06,
+          "is_asymmetric": false,
+          "picked_up_after_from_kg": 40.0,
+          "cumulative_load_kg": 140.0,
+          "distance_km": 0.03606,
+          "fuel_liters": 0.004529,
+          "co2_kg": 0.012138,
+          "variable_fuel_cost_vnd": 101.91
+        },
+        {
+          "edge_seq": 6,
+          "from_node": 9,
+          "to_node": 12,
+          "directed_distance": 30.0,
+          "reverse_distance": 30.0,
+          "is_asymmetric": false,
+          "picked_up_after_from_kg": 25.0,
+          "cumulative_load_kg": 165.0,
+          "distance_km": 0.03,
+          "fuel_liters": 0.003798,
+          "co2_kg": 0.010179,
+          "variable_fuel_cost_vnd": 85.45
+        },
+        {
+          "edge_seq": 7,
+          "from_node": 12,
+          "to_node": 0,
+          "directed_distance": 28.28,
+          "reverse_distance": 28.28,
+          "is_asymmetric": false,
+          "picked_up_after_from_kg": 35.0,
+          "cumulative_load_kg": 200.0,
+          "distance_km": 0.02828,
+          "fuel_liters": 0.00362,
+          "co2_kg": 0.009701,
+          "variable_fuel_cost_vnd": 81.45
+        }
+      ],
+      "route_distance_km": 0.16084,
+      "route_fuel_liters": 0.020054,
+      "route_co2_kg": 0.053745,
+      "route_variable_fuel_cost_vnd": 451.21
+    },
+    {
+      "vehicle_id": 2,
+      "route": [
+        0,
+        5,
+        6,
+        7,
+        8,
+        11,
+        0
+      ],
+      "customer_ids": [
+        5,
+        6,
+        7,
+        8,
+        11
+      ],
+      "num_customers": 5,
+      "route_load_kg": 175.0,
+      "capacity_kg": 200.0,
+      "utilization_pct": 87.5,
+      "route_distance": 147.04,
+      "distance_unit": "m",
+      "edges": [
+        {
+          "edge_seq": 1,
+          "from_node": 0,
+          "to_node": 5,
+          "directed_distance": 28.28,
+          "reverse_distance": 28.28,
+          "is_asymmetric": false,
+          "picked_up_after_from_kg": 0.0,
+          "cumulative_load_kg": 0.0,
+          "distance_km": 0.02828,
+          "fuel_liters": 0.003394,
+          "co2_kg": 0.009095,
+          "variable_fuel_cost_vnd": 76.36
+        },
+        {
+          "edge_seq": 2,
+          "from_node": 5,
+          "to_node": 6,
+          "directed_distance": 14.14,
+          "reverse_distance": 14.14,
+          "is_asymmetric": false,
+          "picked_up_after_from_kg": 35.0,
+          "cumulative_load_kg": 35.0,
+          "distance_km": 0.01414,
+          "fuel_liters": 0.001717,
+          "co2_kg": 0.0046,
+          "variable_fuel_cost_vnd": 38.62
+        },
+        {
+          "edge_seq": 3,
+          "from_node": 6,
+          "to_node": 7,
+          "directed_distance": 14.14,
+          "reverse_distance": 14.14,
+          "is_asymmetric": false,
+          "picked_up_after_from_kg": 50.0,
+          "cumulative_load_kg": 85.0,
+          "distance_km": 0.01414,
+          "fuel_liters": 0.001745,
+          "co2_kg": 0.004676,
+          "variable_fuel_cost_vnd": 39.26
+        },
+        {
+          "edge_seq": 4,
+          "from_node": 7,
+          "to_node": 8,
+          "directed_distance": 14.14,
+          "reverse_distance": 14.14,
+          "is_asymmetric": false,
+          "picked_up_after_from_kg": 20.0,
+          "cumulative_load_kg": 105.0,
+          "distance_km": 0.01414,
+          "fuel_liters": 0.001756,
+          "co2_kg": 0.004707,
+          "variable_fuel_cost_vnd": 39.51
+        },
+        {
+          "edge_seq": 5,
+          "from_node": 8,
+          "to_node": 11,
+          "directed_distance": 44.72,
+          "reverse_distance": 44.72,
+          "is_asymmetric": false,
+          "picked_up_after_from_kg": 30.0,
+          "cumulative_load_kg": 135.0,
+          "distance_km": 0.04472,
+          "fuel_liters": 0.005608,
+          "co2_kg": 0.015029,
+          "variable_fuel_cost_vnd": 126.18
+        },
+        {
+          "edge_seq": 6,
+          "from_node": 11,
+          "to_node": 0,
+          "directed_distance": 31.62,
+          "reverse_distance": 31.62,
+          "is_asymmetric": false,
+          "picked_up_after_from_kg": 40.0,
+          "cumulative_load_kg": 175.0,
+          "distance_km": 0.03162,
+          "fuel_liters": 0.004016,
+          "co2_kg": 0.010762,
+          "variable_fuel_cost_vnd": 90.35
+        }
+      ],
+      "route_distance_km": 0.14704,
+      "route_fuel_liters": 0.018235,
+      "route_co2_kg": 0.048869,
+      "route_variable_fuel_cost_vnd": 410.28
+    },
+    {
+      "vehicle_id": 3,
+      "route": [
+        0,
+        10,
+        0
+      ],
+      "customer_ids": [
+        10
+      ],
+      "num_customers": 1,
+      "route_load_kg": 45.0,
+      "capacity_kg": 200.0,
+      "utilization_pct": 22.5,
+      "route_distance": 72.12,
+      "distance_unit": "m",
+      "edges": [
+        {
+          "edge_seq": 1,
+          "from_node": 0,
+          "to_node": 10,
+          "directed_distance": 36.06,
+          "reverse_distance": 36.06,
+          "is_asymmetric": false,
+          "picked_up_after_from_kg": 0.0,
+          "cumulative_load_kg": 0.0,
+          "distance_km": 0.03606,
+          "fuel_liters": 0.004327,
+          "co2_kg": 0.011597,
+          "variable_fuel_cost_vnd": 97.36
+        },
+        {
+          "edge_seq": 2,
+          "from_node": 10,
+          "to_node": 0,
+          "directed_distance": 36.06,
+          "reverse_distance": 36.06,
+          "is_asymmetric": false,
+          "picked_up_after_from_kg": 45.0,
+          "cumulative_load_kg": 45.0,
+          "distance_km": 0.03606,
+          "fuel_liters": 0.004392,
+          "co2_kg": 0.011771,
+          "variable_fuel_cost_vnd": 98.82
+        }
+      ],
+      "route_distance_km": 0.07212,
+      "route_fuel_liters": 0.008719,
+      "route_co2_kg": 0.023368,
+      "route_variable_fuel_cost_vnd": 196.18
+    }
+  ],
+  "decision_trace": [
+    {
+      "step": 1,
+      "vehicle_id": 1,
+      "current_node": 0,
+      "feasible_candidate_count": 12,
+      "top_feasible_candidates": [
+        {
+          "point_id": 1,
+          "demand_kg": 30.0,
+          "directed_distance": 22.36
+        },
+        {
+          "point_id": 9,
+          "demand_kg": 25.0,
+          "directed_distance": 22.36
+        },
+        {
+          "point_id": 5,
+          "demand_kg": 35.0,
+          "directed_distance": 28.28
+        },
+        {
+          "point_id": 12,
+          "demand_kg": 35.0,
+          "directed_distance": 28.28
+        },
+        {
+          "point_id": 4,
+          "demand_kg": 40.0,
+          "directed_distance": 31.62
+        }
+      ],
+      "chosen_node": 1,
+      "chosen_distance": 22.36,
+      "chosen_demand_kg": 30.0,
+      "load_after_kg": 30.0,
+      "remaining_capacity_before_kg": 200.0,
+      "remaining_capacity_after_kg": 170.0,
+      "tie_break_used": true,
+      "reason": "Tie-break tất định: d(0->1) = 22.36 bằng với nút [9], chọn ID nhỏ nhất 1 (q=30.0 kg <= tải trống 200.0 kg)."
+    },
+    {
+      "step": 2,
+      "vehicle_id": 1,
+      "current_node": 1,
+      "feasible_candidate_count": 11,
+      "top_feasible_candidates": [
+        {
+          "point_id": 2,
+          "demand_kg": 45.0,
+          "directed_distance": 14.14
+        },
+        {
+          "point_id": 3,
+          "demand_kg": 25.0,
+          "directed_distance": 22.36
+        },
+        {
+          "point_id": 4,
+          "demand_kg": 40.0,
+          "directed_distance": 22.36
+        },
+        {
+          "point_id": 5,
+          "demand_kg": 35.0,
+          "directed_distance": 30.0
+        },
+        {
+          "point_id": 9,
+          "demand_kg": 25.0,
+          "directed_distance": 40.0
+        }
+      ],
+      "chosen_node": 2,
+      "chosen_distance": 14.14,
+      "chosen_demand_kg": 45.0,
+      "load_after_kg": 75.0,
+      "remaining_capacity_before_kg": 170.0,
+      "remaining_capacity_after_kg": 125.0,
+      "tie_break_used": false,
+      "reason": "Gần nhất theo chiều có hướng d(1->2) = 14.14 trong 11 ứng viên đủ tải (q=45.0 kg <= tải trống 170.0 kg)."
+    },
+    {
+      "step": 3,
+      "vehicle_id": 1,
+      "current_node": 2,
+      "feasible_candidate_count": 10,
+      "top_feasible_candidates": [
+        {
+          "point_id": 3,
+          "demand_kg": 25.0,
+          "directed_distance": 10.0
+        },
+        {
+          "point_id": 4,
+          "demand_kg": 40.0,
+          "directed_distance": 22.36
+        },
+        {
+          "point_id": 5,
+          "demand_kg": 35.0,
+          "directed_distance": 41.23
+        },
+        {
+          "point_id": 6,
+          "demand_kg": 50.0,
+          "directed_distance": 50.0
+        },
+        {
+          "point_id": 9,
+          "demand_kg": 25.0,
+          "directed_distance": 50.99
+        }
+      ],
+      "chosen_node": 3,
+      "chosen_distance": 10.0,
+      "chosen_demand_kg": 25.0,
+      "load_after_kg": 100.0,
+      "remaining_capacity_before_kg": 125.0,
+      "remaining_capacity_after_kg": 100.0,
+      "tie_break_used": false,
+      "reason": "Gần nhất theo chiều có hướng d(2->3) = 10.00 trong 10 ứng viên đủ tải (q=25.0 kg <= tải trống 125.0 kg)."
+    },
+    {
+      "step": 4,
+      "vehicle_id": 1,
+      "current_node": 3,
+      "feasible_candidate_count": 9,
+      "top_feasible_candidates": [
+        {
+          "point_id": 4,
+          "demand_kg": 40.0,
+          "directed_distance": 20.0
+        },
+        {
+          "point_id": 5,
+          "demand_kg": 35.0,
+          "directed_distance": 50.99
+        },
+        {
+          "point_id": 9,
+          "demand_kg": 25.0,
+          "directed_distance": 53.85
+        },
+        {
+          "point_id": 6,
+          "demand_kg": 50.0,
+          "directed_distance": 60.0
+        },
+        {
+          "point_id": 10,
+          "demand_kg": 45.0,
+          "directed_distance": 60.83
+        }
+      ],
+      "chosen_node": 4,
+      "chosen_distance": 20.0,
+      "chosen_demand_kg": 40.0,
+      "load_after_kg": 140.0,
+      "remaining_capacity_before_kg": 100.0,
+      "remaining_capacity_after_kg": 60.0,
+      "tie_break_used": false,
+      "reason": "Gần nhất theo chiều có hướng d(3->4) = 20.00 trong 9 ứng viên đủ tải (q=40.0 kg <= tải trống 100.0 kg)."
+    },
+    {
+      "step": 5,
+      "vehicle_id": 1,
+      "current_node": 4,
+      "feasible_candidate_count": 8,
+      "top_feasible_candidates": [
+        {
+          "point_id": 9,
+          "demand_kg": 25.0,
+          "directed_distance": 36.06
+        },
+        {
+          "point_id": 10,
+          "demand_kg": 45.0,
+          "directed_distance": 41.23
+        },
+        {
+          "point_id": 5,
+          "demand_kg": 35.0,
+          "directed_distance": 50.99
+        },
+        {
+          "point_id": 11,
+          "demand_kg": 40.0,
+          "directed_distance": 56.57
+        },
+        {
+          "point_id": 12,
+          "demand_kg": 35.0,
+          "directed_distance": 58.31
+        }
+      ],
+      "chosen_node": 9,
+      "chosen_distance": 36.06,
+      "chosen_demand_kg": 25.0,
+      "load_after_kg": 165.0,
+      "remaining_capacity_before_kg": 60.0,
+      "remaining_capacity_after_kg": 35.0,
+      "tie_break_used": false,
+      "reason": "Gần nhất theo chiều có hướng d(4->9) = 36.06 trong 8 ứng viên đủ tải (q=25.0 kg <= tải trống 60.0 kg)."
+    },
+    {
+      "step": 6,
+      "vehicle_id": 1,
+      "current_node": 9,
+      "feasible_candidate_count": 4,
+      "top_feasible_candidates": [
+        {
+          "point_id": 12,
+          "demand_kg": 35.0,
+          "directed_distance": 30.0
+        },
+        {
+          "point_id": 5,
+          "demand_kg": 35.0,
+          "directed_distance": 50.0
+        },
+        {
+          "point_id": 8,
+          "demand_kg": 30.0,
+          "directed_distance": 50.0
+        },
+        {
+          "point_id": 7,
+          "demand_kg": 20.0,
+          "directed_distance": 64.03
+        }
+      ],
+      "chosen_node": 12,
+      "chosen_distance": 30.0,
+      "chosen_demand_kg": 35.0,
+      "load_after_kg": 200.0,
+      "remaining_capacity_before_kg": 35.0,
+      "remaining_capacity_after_kg": 0.0,
+      "tie_break_used": false,
+      "reason": "Gần nhất theo chiều có hướng d(9->12) = 30.00 trong 4 ứng viên đủ tải (q=35.0 kg <= tải trống 35.0 kg)."
+    },
+    {
+      "step": 7,
+      "vehicle_id": 1,
+      "current_node": 12,
+      "feasible_candidate_count": 0,
+      "top_feasible_candidates": [],
+      "chosen_node": 0,
+      "chosen_distance": 28.28,
+      "chosen_demand_kg": 0.0,
+      "load_after_kg": 200.0,
+      "remaining_capacity_before_kg": 0.0,
+      "remaining_capacity_after_kg": 0.0,
+      "tie_break_used": false,
+      "reason": "Không còn khách chưa phục vụ nào vừa tải trống 0.0 kg (nhỏ nhất trong 6 khách còn lại là 20.0 kg) -> Khép tuyến quay về Depot 0 (d=28.28)."
+    },
+    {
+      "step": 8,
+      "vehicle_id": 2,
+      "current_node": 0,
+      "feasible_candidate_count": 6,
+      "top_feasible_candidates": [
+        {
+          "point_id": 5,
+          "demand_kg": 35.0,
+          "directed_distance": 28.28
+        },
+        {
+          "point_id": 8,
+          "demand_kg": 30.0,
+          "directed_distance": 31.62
+        },
+        {
+          "point_id": 11,
+          "demand_kg": 40.0,
+          "directed_distance": 31.62
+        },
+        {
+          "point_id": 10,
+          "demand_kg": 45.0,
+          "directed_distance": 36.06
+        },
+        {
+          "point_id": 6,
+          "demand_kg": 50.0,
+          "directed_distance": 42.43
+        }
+      ],
+      "chosen_node": 5,
+      "chosen_distance": 28.28,
+      "chosen_demand_kg": 35.0,
+      "load_after_kg": 35.0,
+      "remaining_capacity_before_kg": 200.0,
+      "remaining_capacity_after_kg": 165.0,
+      "tie_break_used": false,
+      "reason": "Gần nhất theo chiều có hướng d(0->5) = 28.28 trong 6 ứng viên đủ tải (q=35.0 kg <= tải trống 200.0 kg)."
+    },
+    {
+      "step": 9,
+      "vehicle_id": 2,
+      "current_node": 5,
+      "feasible_candidate_count": 5,
+      "top_feasible_candidates": [
+        {
+          "point_id": 6,
+          "demand_kg": 50.0,
+          "directed_distance": 14.14
+        },
+        {
+          "point_id": 8,
+          "demand_kg": 30.0,
+          "directed_distance": 14.14
+        },
+        {
+          "point_id": 7,
+          "demand_kg": 20.0,
+          "directed_distance": 20.0
+        },
+        {
+          "point_id": 11,
+          "demand_kg": 40.0,
+          "directed_distance": 50.99
+        },
+        {
+          "point_id": 10,
+          "demand_kg": 45.0,
+          "directed_distance": 64.03
+        }
+      ],
+      "chosen_node": 6,
+      "chosen_distance": 14.14,
+      "chosen_demand_kg": 50.0,
+      "load_after_kg": 85.0,
+      "remaining_capacity_before_kg": 165.0,
+      "remaining_capacity_after_kg": 115.0,
+      "tie_break_used": true,
+      "reason": "Tie-break tất định: d(5->6) = 14.14 bằng với nút [8], chọn ID nhỏ nhất 6 (q=50.0 kg <= tải trống 165.0 kg)."
+    },
+    {
+      "step": 10,
+      "vehicle_id": 2,
+      "current_node": 6,
+      "feasible_candidate_count": 4,
+      "top_feasible_candidates": [
+        {
+          "point_id": 7,
+          "demand_kg": 20.0,
+          "directed_distance": 14.14
+        },
+        {
+          "point_id": 8,
+          "demand_kg": 30.0,
+          "directed_distance": 20.0
+        },
+        {
+          "point_id": 11,
+          "demand_kg": 40.0,
+          "directed_distance": 63.25
+        },
+        {
+          "point_id": 10,
+          "demand_kg": 45.0,
+          "directed_distance": 78.1
+        }
+      ],
+      "chosen_node": 7,
+      "chosen_distance": 14.14,
+      "chosen_demand_kg": 20.0,
+      "load_after_kg": 105.0,
+      "remaining_capacity_before_kg": 115.0,
+      "remaining_capacity_after_kg": 95.0,
+      "tie_break_used": false,
+      "reason": "Gần nhất theo chiều có hướng d(6->7) = 14.14 trong 4 ứng viên đủ tải (q=20.0 kg <= tải trống 115.0 kg)."
+    },
+    {
+      "step": 11,
+      "vehicle_id": 2,
+      "current_node": 7,
+      "feasible_candidate_count": 3,
+      "top_feasible_candidates": [
+        {
+          "point_id": 8,
+          "demand_kg": 30.0,
+          "directed_distance": 14.14
+        },
+        {
+          "point_id": 11,
+          "demand_kg": 40.0,
+          "directed_distance": 58.31
+        },
+        {
+          "point_id": 10,
+          "demand_kg": 45.0,
+          "directed_distance": 78.1
+        }
+      ],
+      "chosen_node": 8,
+      "chosen_distance": 14.14,
+      "chosen_demand_kg": 30.0,
+      "load_after_kg": 135.0,
+      "remaining_capacity_before_kg": 95.0,
+      "remaining_capacity_after_kg": 65.0,
+      "tie_break_used": false,
+      "reason": "Gần nhất theo chiều có hướng d(7->8) = 14.14 trong 3 ứng viên đủ tải (q=30.0 kg <= tải trống 95.0 kg)."
+    },
+    {
+      "step": 12,
+      "vehicle_id": 2,
+      "current_node": 8,
+      "feasible_candidate_count": 2,
+      "top_feasible_candidates": [
+        {
+          "point_id": 11,
+          "demand_kg": 40.0,
+          "directed_distance": 44.72
+        },
+        {
+          "point_id": 10,
+          "demand_kg": 45.0,
+          "directed_distance": 64.03
+        }
+      ],
+      "chosen_node": 11,
+      "chosen_distance": 44.72,
+      "chosen_demand_kg": 40.0,
+      "load_after_kg": 175.0,
+      "remaining_capacity_before_kg": 65.0,
+      "remaining_capacity_after_kg": 25.0,
+      "tie_break_used": false,
+      "reason": "Gần nhất theo chiều có hướng d(8->11) = 44.72 trong 2 ứng viên đủ tải (q=40.0 kg <= tải trống 65.0 kg)."
+    },
+    {
+      "step": 13,
+      "vehicle_id": 2,
+      "current_node": 11,
+      "feasible_candidate_count": 0,
+      "top_feasible_candidates": [],
+      "chosen_node": 0,
+      "chosen_distance": 31.62,
+      "chosen_demand_kg": 0.0,
+      "load_after_kg": 175.0,
+      "remaining_capacity_before_kg": 25.0,
+      "remaining_capacity_after_kg": 25.0,
+      "tie_break_used": false,
+      "reason": "Không còn khách chưa phục vụ nào vừa tải trống 25.0 kg (nhỏ nhất trong 1 khách còn lại là 45.0 kg) -> Khép tuyến quay về Depot 0 (d=31.62)."
+    },
+    {
+      "step": 14,
+      "vehicle_id": 3,
+      "current_node": 0,
+      "feasible_candidate_count": 1,
+      "top_feasible_candidates": [
+        {
+          "point_id": 10,
+          "demand_kg": 45.0,
+          "directed_distance": 36.06
+        }
+      ],
+      "chosen_node": 10,
+      "chosen_distance": 36.06,
+      "chosen_demand_kg": 45.0,
+      "load_after_kg": 45.0,
+      "remaining_capacity_before_kg": 200.0,
+      "remaining_capacity_after_kg": 155.0,
+      "tie_break_used": false,
+      "reason": "Gần nhất theo chiều có hướng d(0->10) = 36.06 trong 1 ứng viên đủ tải (q=45.0 kg <= tải trống 200.0 kg)."
+    }
+  ]
+}

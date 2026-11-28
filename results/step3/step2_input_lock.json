@@ -1,0 +1,186 @@
+{
+  "step2_locked_commit": "fc4f074",
+  "locked_at": "2026-11-28T12:22:01+07:00",
+  "environment": {
+    "os": "Windows 11 (10.0.26300)",
+    "python_version": "3.13.14",
+    "packages": {
+      "osmnx": "2.2.0",
+      "vrplib": "2.2.0",
+      "networkx": "3.7",
+      "geopandas": "1.2.0",
+      "pandas": "3.1.1",
+      "numpy": "2.5.5",
+      "pytest": "9.2.0"
+    }
+  },
+  "strict_validation_policy": {
+    "allow_dropna": false,
+    "allow_demand_capping": false,
+    "allow_haversine_fallback": false,
+    "allow_zero_fill_missing_edges": false,
+    "allow_implicit_unit_guessing": false
+  },
+  "data_contract": {
+    "toy_instance": {
+      "name": "Toy_12_Points_CVRP",
+      "num_customers": 12,
+      "depot_index": 0,
+      "fleet_k": 3,
+      "capacity_q_kg": 200.0,
+      "total_demand_kg": 420.0,
+      "distance_unit": "m"
+    },
+    "ward_case_study": {
+      "name": "Phường Tây Thạnh",
+      "num_customers": 50,
+      "depot_index": 0,
+      "fleet_k": 4,
+      "capacity_q_kg": 1500.0,
+      "total_demand_kg": 3345.0,
+      "matrix_shape": [
+        51,
+        51
+      ],
+      "distance_unit": "m",
+      "sample_asymmetry_d01_vs_d10_m": [
+        1487.6,
+        1360.5
+      ]
+    },
+    "cvrplib_benchmarks": {
+      "instances": [
+        "E-n33-k4",
+        "B-n50-k7",
+        "E-n51-k5",
+        "A-n53-k7",
+        "A-n60-k9",
+        "E-n76-k7"
+      ],
+      "distance_unit": "EUC_2D_int (TSPLIB nint = floor(d + 0.5))",
+      "co2_applied": false
+    }
+  },
+  "files_manifest": [
+    {
+      "path": "data/toy/toy_12_points.csv",
+      "size_bytes": 644,
+      "sha256": "ba2aae624e1983826c16fdba89210453f72b58c32bffe92682282fb895decde0"
+    },
+    {
+      "path": "data/toy/toy_instance.json",
+      "size_bytes": 3882,
+      "sha256": "c888b42772810c4752deefce7af8ac590d47f0eb9f09fb2721f44ff54a22232d"
+    },
+    {
+      "path": "data/toy/toy_feasible_routes.json",
+      "size_bytes": 1845,
+      "sha256": "ac85699ae6fd9c922ff4117164c6dd3f5d63f3cec8aa82723f04ff4e48848c5d"
+    },
+    {
+      "path": "data/ward/raw/ward_boundary.geojson",
+      "size_bytes": 4302,
+      "sha256": "689d017e6e4223d2ab666ec35395ca471819d0f0a4d29938d3eb90d7720de04d"
+    },
+    {
+      "path": "data/ward/raw/road_network.graphml",
+      "size_bytes": 902800,
+      "sha256": "8673e0622fc0664cfe531d17d3d46c5a8d0be6d2586a4029c711c54d20702a1d"
+    },
+    {
+      "path": "data/ward/processed/collection_points.csv",
+      "size_bytes": 8133,
+      "sha256": "bdb2c3cbec4e10a3b3853b7c2bccd7d7da0501cf1edf7d22cc71f2ae4f135148"
+    },
+    {
+      "path": "data/ward/processed/depot.csv",
+      "size_bytes": 215,
+      "sha256": "cf7670cb11b23dd8c01e8a37f88e587ff7a9d1ac1a583b0d4e75bc0839f1b953"
+    },
+    {
+      "path": "data/ward/processed/vehicles.csv",
+      "size_bytes": 94,
+      "sha256": "025e04310f66412c1ceadaccb746ce40d680f421b4584683b69895927869273f"
+    },
+    {
+      "path": "data/ward/processed/distance_matrix.csv",
+      "size_bytes": 17124,
+      "sha256": "8745d9d45ccc4223bf4e8c3a4241581e5beb9b3df1d6492292c395bc6998ccdd"
+    },
+    {
+      "path": "data/ward/processed/scenario.json",
+      "size_bytes": 783,
+      "sha256": "274d442fd32ba8c93d69f336f8f9afa5fc174b086981e433057218a59c73b552"
+    },
+    {
+      "path": "data/ward/processed/feasible_routes.json",
+      "size_bytes": 2589,
+      "sha256": "ded18c3552f06ec04bd78cddf60ba0b153351333c5f0ee425fcf4e230a7959c3"
+    },
+    {
+      "path": "results/benchmark_metadata.csv",
+      "size_bytes": 1383,
+      "sha256": "a8b7e0f2eb318bcf6cc1abdd71422e38b812cbc2a82bd5a4e8432c1a265525e2"
+    },
+    {
+      "path": "data/benchmarks/raw/E-n33-k4.vrp",
+      "size_bytes": 882,
+      "sha256": "6d818b66c2c522444de46716969a47832017f60a05264571434b7bea71226378"
+    },
+    {
+      "path": "data/benchmarks/raw/E-n33-k4.sol",
+      "size_bytes": 140,
+      "sha256": "f6691fa840339149d20cad1c08b5741c2fb2ab05ba2dca711993d9d7b4312834"
+    },
+    {
+      "path": "data/benchmarks/raw/B-n50-k7.vrp",
+      "size_bytes": 1121,
+      "sha256": "226d9f4f5e60b387cb5cb81b2c6a0e3d883cb263ffdeee45a44b3175c184ba38"
+    },
+    {
+      "path": "data/benchmarks/raw/B-n50-k7.sol",
+      "size_bytes": 217,
+      "sha256": "3cab642bd9805d37b09e3ed2a7d2dcfbb0185ce098c46aa1dfaaa56ef306b4f7"
+    },
+    {
+      "path": "data/benchmarks/raw/E-n51-k5.vrp",
+      "size_bytes": 1061,
+      "sha256": "cbbcb49bf6bd89499691f1df5989d839df536cd896de4c1663c179e177ad7535"
+    },
+    {
+      "path": "data/benchmarks/raw/E-n51-k5.sol",
+      "size_bytes": 200,
+      "sha256": "61f076693230586439253b1cd45f0e8799f18e5ae53251af50248a726857842e"
+    },
+    {
+      "path": "data/benchmarks/raw/A-n53-k7.vrp",
+      "size_bytes": 1182,
+      "sha256": "aa63b5c524a19d687a3a9344a60a9e1656fa1b0fe16a3e6090265270f281576c"
+    },
+    {
+      "path": "data/benchmarks/raw/A-n53-k7.sol",
+      "size_bytes": 234,
+      "sha256": "c6111158c9a57f5d95c31c8e0f0ceeb708d8fdfff4d08842ae7748aac22a0f76"
+    },
+    {
+      "path": "data/benchmarks/raw/A-n60-k9.vrp",
+      "size_bytes": 1316,
+      "sha256": "60b98fee0763ac6d8551ab575a03ea02303b838f17dfdc40536ec9348b500378"
+    },
+    {
+      "path": "data/benchmarks/raw/A-n60-k9.sol",
+      "size_bytes": 277,
+      "sha256": "4211e1e8b7cad6ab4df3c87cb2c9a0c15714a083d9c7cc25e129967c5c7e2e14"
+    },
+    {
+      "path": "data/benchmarks/raw/E-n76-k7.vrp",
+      "size_bytes": 1487,
+      "sha256": "7b60367249274db0c8e0dd08346b3a65d3815252da497bd31e782961b1093351"
+    },
+    {
+      "path": "data/benchmarks/raw/E-n76-k7.sol",
+      "size_bytes": 302,
+      "sha256": "28b70a47de29face1e97bec65844ec8f36bce5778022c19d0c152f85e4713836"
+    }
+  ]
+}
