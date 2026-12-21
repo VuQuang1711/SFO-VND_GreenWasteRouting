@@ -61,6 +61,9 @@ TOY_FLEET_K: int = 3
 TOY_TOTAL_DEMAND_KG: float = 420.0
 TOY_GREEDY_SPLIT_NATURAL_TOUR_DIST_M: float = 390.72
 TOY_OPTIMAL_SPLIT_NATURAL_TOUR_DIST_M: float = 309.36
+TOY_SHUFFLED_TOUR = [2, 1, 4, 3, 6, 5, 8, 7, 10, 9, 12, 11]
+TOY_GREEDY_SPLIT_SHUFFLED_TOUR_DIST_M: float = 465.31
+TOY_OPTIMAL_SPLIT_SHUFFLED_TOUR_DIST_M: float = 390.52
 INFEASIBLE_TOY_FLEET_K: int = 2
 REPEAT_DETERMINISM_RUNS: int = 5
 
@@ -178,6 +181,7 @@ def test_T04_split_toy_instance_greedy_vs_2d_dp_and_fleet_limit():
          => tổng khoảng cách tính tay = 390.72 m (3 xe <= K=3, hợp lệ).
        - Split DP 2 chiều (K=3) cắt đúng ranh giới 3 cụm: [0,1,2,3,4,0] (140 kg), [0,5,6,7,8,0] (135 kg),
          [0,9,10,11,12,0] (145 kg) => tổng khoảng cách = 309.36 m (rút ngắn 81.36 m so với Greedy Split).
+       - Hoán vị xáo trộn cặp điểm [2,1,4,3,6,5,8,7,10,9,12,11]: Greedy Split = 465.31 m vs Split DP 2D = 390.52 m (rút ngắn 74.79 m).
     2. Trên đồ thị 4 điểm có K=3, Q=100 kg, q_i=40 kg (d(0,i)=d(i,0)=10; d(1,2)=40; d(2,3)=25; d(3,4)=40):
        - Split 1 chiều không giới hạn xe chọn 4 xe lẻ (cost=80.0, nhưng 4 xe > K=3 -> bị Validator bác bỏ).
        - Greedy Split (K=3) chọn [0,1,2,0] + [0,3,4,0] (2 xe <= 3, cost=120.0).
@@ -246,6 +250,58 @@ def test_T04_split_toy_instance_greedy_vs_2d_dp_and_fleet_limit():
         distance_matrix=mat_toy,
     )
     assert val_dp["is_valid"] is True
+
+    # 1c. Hoán vị Toy #2 (xáo trộn cặp điểm lân cận: [2, 1, 4, 3, 6, 5, 8, 7, 10, 9, 12, 11])
+    gs_shuf = decoder.greedy_split(
+        TOY_SHUFFLED_TOUR,
+        demands_toy,
+        capacity_q_max=TOY_CAPACITY_KG,
+        max_vehicles=TOY_FLEET_K,
+    )
+    assert gs_shuf["status"] == "FEASIBLE"
+    assert gs_shuf["routes"] == [
+        [0, 2, 1, 4, 3, 6, 0],
+        [0, 5, 8, 7, 10, 9, 12, 0],
+        [0, 11, 0],
+    ]
+    assert gs_shuf["route_loads"] == [190.0, 190.0, 40.0]
+    gs_shuf_dist = sum(
+        mat_toy[r[i], r[i + 1]] for r in gs_shuf["routes"] for i in range(len(r) - 1)
+    )
+    assert gs_shuf_dist == pytest.approx(TOY_GREEDY_SPLIT_SHUFFLED_TOUR_DIST_M, abs=1e-2)
+    assert validator.validate_detailed(
+        routes=gs_shuf["routes"],
+        demands=demands_toy,
+        total_customers=12,
+        capacity_q_max=TOY_CAPACITY_KG,
+        max_vehicles=TOY_FLEET_K,
+        distance_matrix=mat_toy,
+    )["is_valid"] is True
+
+    dp_shuf = decoder.optimal_split_dp(
+        TOY_SHUFFLED_TOUR,
+        demands_toy,
+        distance_matrix=mat_toy,
+        capacity_q_max=TOY_CAPACITY_KG,
+        max_vehicles=TOY_FLEET_K,
+    )
+    assert dp_shuf["status"] == "FEASIBLE"
+    assert dp_shuf["routes"] == [
+        [0, 2, 1, 4, 3, 0],
+        [0, 6, 5, 8, 7, 0],
+        [0, 10, 9, 12, 11, 0],
+    ]
+    assert dp_shuf["route_loads"] == [140.0, 135.0, 145.0]
+    assert dp_shuf["total_cost"] == pytest.approx(TOY_OPTIMAL_SPLIT_SHUFFLED_TOUR_DIST_M, abs=1e-2)
+    assert dp_shuf["total_cost"] < gs_shuf_dist
+    assert validator.validate_detailed(
+        routes=dp_shuf["routes"],
+        demands=demands_toy,
+        total_customers=12,
+        capacity_q_max=TOY_CAPACITY_KG,
+        max_vehicles=TOY_FLEET_K,
+        distance_matrix=mat_toy,
+    )["is_valid"] is True
 
     # 2. Chứng minh vai trò đếm xe k <= K của Split DP 2 chiều so với Split 1 chiều không giới hạn xe
     mat_4 = np.array(
