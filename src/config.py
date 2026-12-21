@@ -71,9 +71,11 @@ MAX_VEHICLES: int = DEFAULT_MAX_VEHICLES
 
 
 # =============================================================================
-# 3. ĐỊNH MỨC MÔ HÌNH MÔI TRƯỜNG MEET & CHUẨN ISO 14064
-# Tham chiếu: Mô hình MEET (Methodologies for Estimating Air Pollutant Emissions)
-# và Tiêu chuẩn ISO 14064 về kiểm kê khí nhà kính.
+# 3. THAM SỐ MÔ HÌNH NHIÊN LIỆU TUYẾN TÍNH GIẢN LƯỢC & CHI PHÍ (STEP 3)
+# Lưu ý học thuật (theo góp ý GVHD):
+# Đây là mô hình giả định/đơn giản hóa phụ thuộc tải trọng tích lũy để dễ kiểm thử,
+# KHÔNG tự gọi là toàn bộ mô hình MEET đầy đủ hay chứng nhận ISO 14064.
+# Hệ số nhiên liệu/CO2 là thông số tham khảo cho mục đích ước tính.
 # =============================================================================
 
 # Trọng lượng bản thân của xe rác khi chưa chở hàng (Curb/Empty Weight - kg)
@@ -104,9 +106,21 @@ FUEL_PRICE_VND_PER_LITER: float = 22500.0
 # giữa lợi ích kinh tế (tiền xăng) và trách nhiệm môi trường (giảm phát thải).
 CARBON_COST_VND_PER_KG: float = 500.0
 
-# Hệ số phạt cực lớn cho nghiệm không hợp lệ (Penalty Weight)
-# Giải thích: Đặt giá trị 1,000,000 VNĐ cho mỗi điểm vi phạm (vượt tải trọng, sót điểm)
-# để thuật toán tự động triệt tiêu các nghiệm vi phạm ràng buộc cứng.
+# Chi phí cố định vận hành cho mỗi xe hoạt động (VNĐ / xe hoạt động)
+# Xe dự phòng [0, 0] standby KHÔNG bị tính chi phí cố định này.
+# Dùng để tạo đánh đổi thực sự giữa số xe K_active và tải trọng tích lũy.
+FIXED_VEHICLE_COST_VND: float = 50000.0
+
+# Trọng số chuẩn hóa hàm mục tiêu vô hướng F_ward (Step 3)
+# F_ward(R) = lambda * (C(R)/C_ref) + (1 - lambda) * (E(R)/E_ref)
+DEFAULT_LAMBDA_WEIGHT: float = 0.5
+
+# Mốc tham chiếu cố định C_ref, E_ref tính từ nghiệm Greedy Tây Thạnh (3 xe hoạt động)
+WARD_REF_COST_VND: float = 235921.57
+WARD_REF_EMISSION_KG_CO2: float = 10.234214
+
+# Hệ số phạt (chỉ dùng tham khảo cho các thí nghiệm phụ sau này; ở Step 3 nghiệm
+# vi phạm ràng buộc cứng trả fitness = +inf và is_valid = False).
 PENALTY_WEIGHT: float = 1000000.0
 
 
