@@ -19,10 +19,12 @@
     "total_load_kg": 420.0,
     "total_distance_m": 380.0,
     "total_distance_km": 0.38,
-    "preliminary_fuel_liters": 0.047008,
-    "preliminary_co2_kg": 0.125982,
-    "preliminary_variable_fuel_cost_vnd": 1057.67,
-    "runtime_seconds": 0.000815
+    "fuel_liters": 0.047008,
+    "co2_kg": 0.125982,
+    "fuel_cost_vnd": 1057.68,
+    "fixed_cost_vnd": 150000.0,
+    "total_cost_vnd": 151057.68,
+    "runtime_seconds": 0.00031
   },
   "comparison_vs_step2_witness": {
     "step2_witness_routes": [
@@ -51,7 +53,11 @@
         0
       ]
     ],
+    "step2_witness_is_valid": true,
     "step2_witness_distance_m": 309.36,
+    "step2_witness_fuel_liters": 0.03805,
+    "step2_witness_co2_kg": 0.101973,
+    "step2_witness_total_cost_vnd": 150856.12,
     "greedy_routes": [
       [
         0,
@@ -79,6 +85,9 @@
       ]
     ],
     "greedy_distance_m": 380.0,
+    "greedy_fuel_liters": 0.047008,
+    "greedy_co2_kg": 0.125982,
+    "greedy_total_cost_vnd": 151057.68,
     "distance_diff_m": 70.64,
     "distance_diff_pct": 22.83
   },

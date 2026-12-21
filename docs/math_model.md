@@ -44,6 +44,15 @@ Cho một trạm tập kết $0$, tập $n$ điểm thu gom $N = \{1, \dots, n\}
 7. **Phân biệt nghiệm hợp lệ và nghiệm tối ưu:** Step 3 ưu tiên tính đúng và kiểm chứng độc lập trước khi chạy metaheuristic tối ưu ở Step 4.
 8. **Mô hình CO₂ ước tính:** Hệ số nhiên liệu/CO₂ là thông số tham khảo cho mô hình tuyến tính giản lược phụ thuộc tải trọng, **không** tự nhận là toàn bộ mô hình MEET đầy đủ hay chứng nhận kiểm kê ISO 14064 từ dữ liệu đo trực tiếp.
 
+### 2.3. Ví dụ minh họa biểu diễn nghiệm (Phân biệt `K` và `K_active`)
+Xét nghiệm chứng khả thi tại Phường Tây Thạnh (`feasible_routes.json`, đội xe khả dụng $K = 4$, $Q = 1{,}500\text{ kg}$):
+- `r_1 = [0, 1, 2, ..., 21, 0]` (21 khách hàng, tải `1,475.0 kg`, tuyến hoạt động)
+- `r_2 = [0, 22, 23, ..., 44, 0]` (23 khách hàng, tải `1,475.0 kg`, tuyến hoạt động)
+- `r_3 = [0, 45, 46, 47, 48, 49, 50, 0]` (6 khách hàng, tải `395.0 kg`, tuyến hoạt động)
+- `r_4 = [0, 0]` (0 khách hàng, tải `0.0 kg`, xe dự phòng `standby`)
+
+Khi đó: tổng số xe khả dụng là $K = 4$, nhưng số xe thực sự xuất bến là $K_{\text{active}} = 3$ và số xe dự phòng tại bãi là $K_{\text{standby}} = 1$. Chỉ $K_{\text{active}} = 3$ xe hoạt động chịu chi phí cố định $c_{\text{fixed}}$.
+
 ---
 
 ## 3. Các ràng buộc cứng (Hard Constraints)
@@ -81,3 +90,25 @@ Cho một trạm tập kết $0$, tập $n$ điểm thu gom $N = \{1, \dots, n\}
 - **Hàm mục tiêu vô hướng chuẩn hóa (khóa $\lambda = 0.5$):**
   $$F_{\text{ward}}(R) = \lambda \cdot \frac{C(R)}{C_{\text{ref}}} + (1 - \lambda) \cdot \frac{E(R)}{E_{\text{ref}}}$$
   Kiểm tra thứ nguyên: `(L/km) × km = L`; `L × (kg CO₂/L) = kg CO₂`; `L × (VND/L) = VND`; `C/C_ref` và `E/E_ref` không thứ nguyên nên cộng tuyến tính hợp lệ.
+  Mốc tham chiếu khóa cố định từ nghiệm cơ sở Greedy Tây Thạnh (`K_active = 3`): $C_{\text{ref}} = 235{,}921.57\text{ VND}$, $E_{\text{ref}} = 10.234213\text{ kg CO}_2$ $\Rightarrow F_{\text{ward}}(R_{\text{Greedy}}) = 1.000000$.
+
+---
+
+## 6. Phân tích bản chất đánh đổi giữa Chi phí $C(R)$ và Phát thải $E(R)$
+
+Gọi $\text{Fuel}(R) = \sum_{k=1}^{K_{\text{active}}} \sum_{(i,j) \in r_k} \text{Fuel}_{ij}^{k}$ là tổng nhiên liệu tiêu thụ toàn đội xe. Ta có:
+$$E(R) = EF \cdot \text{Fuel}(R), \qquad C(R) = p_f \cdot \text{Fuel}(R) + c_{\text{fixed}} \cdot K_{\text{active}} = \frac{p_f}{EF}\, E(R) + c_{\text{fixed}} \cdot K_{\text{active}}$$
+
+Từ biểu thức trên rút ra hai hệ quả học thuật quan trọng:
+1. **Khi số xe hoạt động $K_{\text{active}}$ cố định:** Phần chi phí nhiên liệu biến đổi $p_f \cdot \text{Fuel}(R)$ và phát thải $E(R) = EF \cdot \text{Fuel}(R)$ **đồng biến tuyến tính tuyệt đối** theo tỷ số hằng định $p_f / EF = 22{,}500 / 2.68 \approx 8{,}395.52\text{ VND/kg CO}_2$. Do đó, giữa các nghiệm có cùng $K_{\text{active}}$, giảm nhiên liệu sẽ đồng thời làm giảm cả $C(R)$ lẫn $E(R)$ (không có mâu thuẫn nội tại giữa tiền dầu và CO₂).
+2. **Khi số xe hoạt động $K_{\text{active}}$ thay đổi:** Xuất hiện **sự đánh đổi thực sự (trade-off)** nhờ thành phần $c_{\text{fixed}} \cdot K_{\text{active}}$. Nếu điều thêm 1 xe xuất bến (ví dụ tăng từ $K_{\text{active}} = 3$ lên $4$), tải trọng tích lũy $L_{ij}^k$ trên các chặng giảm xuống giúp giảm nhẹ $\text{Fuel}(R)$ và $E(R)$, nhưng tổng chi phí $C(R)$ lại tăng thêm $+50{,}000\text{ VND}$ chi phí xuất bến cố định. Trọng số $\lambda \in [0, 1]$ điều chỉnh mức ưu tiên giữa tiết kiệm tổng chi phí (ưu tiên gộp ít xe) và giảm phát thải/tải tích lũy.
+
+---
+
+## 7. Mã hóa Random-Key và Giải mã Tách tuyến (`src/core/decoder.py`)
+
+1. **Mã hóa Random-Key:** Mỗi cá thể trong SFO là vector thực $X = (x_1, \dots, x_n) \in \mathbb{R}^n$ ứng với danh sách khách hàng có thứ tự `customer_ids = [id_1, ..., id_n]` (không chứa Depot `0`, hỗ trợ cả ID không liên tục). Vector chứa `NaN/Inf` hoặc sai chiều bị từ chối bằng `ValueError`. Hoán vị khách hàng $\pi$ thu được bằng cách sắp xếp tăng dần theo khóa `(x_idx, id_idx)` (tie-break tất định ưu tiên `customer_id` nhỏ hơn khi hai khóa thực bằng nhau).
+2. **Greedy Split (`split_mode="greedy"`):** Duyệt tuần tự $\pi$, cộng dồn tải vào xe hiện tại cho đến khi vượt $Q$ thì đóng tuyến về `0` và mở xe mới; nếu tổng số xe vượt $K$ hoặc gặp cạnh có hướng $d(u, v) = \infty$ thì trả trạng thái `INFEASIBLE` kèm mã lỗi (`FLEET_SIZE_EXCEEDED` / `UNREACHABLE_EDGE`).
+3. **2D Fleet-Limited Split DP (`split_mode="optimal"`):** Quy hoạch động hai chiều $DP[k][j]$ biểu diễn tổng quãng đường nhỏ nhất để phục vụ $j$ khách hàng đầu tiên của hoán vị $\pi$ bằng đúng $k$ xe hoạt động ($1 \le k \le \min(K, n)$):
+   $$DP[k][j] = \min_{\substack{k-1 \le i < j \\ \sum_{m=i+1}^{j} q_{\pi_m} \le Q}} \Big( DP[k-1][i] + \text{cost}\big(0 \to \pi_{i+1} \to \dots \to \pi_j \to 0\big) \Big)$$
+   với $DP[0][0] = 0$, $DP[k][j] = +\infty$ ở các trạng thái khác. Nghiệm tốt nhất chọn $k^* = \arg\min_{1 \le k \le K} DP[k][n]$ rồi truy vết ngược mảng `pred[k][j]`; nếu $\min_{1 \le k \le K} DP[k][n] = +\infty$ thì báo `INFEASIBLE` trung thực (không tự động fallback sang Greedy Split).

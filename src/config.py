@@ -5,8 +5,8 @@ Phạm vi: Bài toán Green Capacitated Vehicle Routing Problem (GCVRP)
 
 Mục đích module:
 Tập trung toàn bộ siêu tham số của thuật toán SFO, cấu trúc lân cận VND,
-thông số tải trọng xe thu gom, và các định mức tiêu thụ nhiên liệu/phát thải CO2
-theo mô hình MEET và tiêu chuẩn kiểm kê khí nhà kính ISO 14064.
+thông số tải trọng xe thu gom, và các hệ số tham khảo của mô hình tiêu thụ nhiên liệu
+tuyến tính giản lược phụ thuộc tải trọng tích lũy để ước tính chi phí và phát thải CO2.
 """
 
 from typing import Dict, Any
@@ -92,9 +92,9 @@ EMPTY_FUEL_RATE_L_PER_KM: float = 0.12
 # Hệ số này thể hiện bản chất động: chở càng nặng đi đường càng hao dầu.
 LOAD_FUEL_FACTOR_L_PER_KM_PER_KG: float = 0.00004
 
-# Hệ số phát thải CO2 của dầu Diesel theo chuẩn ISO 14064 (Emission Factor)
+# Hệ số phát thải CO2 ước tính của dầu Diesel (Emission Factor tham khảo)
 # Đơn vị: kg CO2 / Lít dầu Diesel
-# Giải thích: Đốt cháy hoàn toàn 1 lít dầu diesel sinh ra trung bình 2.68 kg CO2.
+# Giải thích: Hệ số quy đổi tham khảo ~2.68 kg CO2 cho mỗi lít dầu diesel tiêu thụ.
 EMISSION_FACTOR_CO2_PER_LITER: float = 2.68
 
 # Đơn giá nhiên liệu dầu Diesel ước tính (VNĐ / Lít)
@@ -117,7 +117,7 @@ DEFAULT_LAMBDA_WEIGHT: float = 0.5
 
 # Mốc tham chiếu cố định C_ref, E_ref tính từ nghiệm Greedy Tây Thạnh (3 xe hoạt động)
 WARD_REF_COST_VND: float = 235921.57
-WARD_REF_EMISSION_KG_CO2: float = 10.234214
+WARD_REF_EMISSION_KG_CO2: float = 10.234213
 
 # Hệ số phạt (chỉ dùng tham khảo cho các thí nghiệm phụ sau này; ở Step 3 nghiệm
 # vi phạm ràng buộc cứng trả fitness = +inf và is_valid = False).

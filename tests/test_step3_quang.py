@@ -359,15 +359,42 @@ def test_T15_deterministic_reproducibility_across_two_runs():
     routes_d2 = dec2.decode(fixed_vec.copy(), ward2["demands"], capacity_q_max=ward2["capacity_q_max"])
     assert routes_d1 == routes_d2
 
+    # Kiểm tra cả chế độ optimal 2D Split DP với ma trận khoảng cách có hướng và giới hạn K=4
+    dp1 = dec1.decode(
+        fixed_vec.copy(),
+        ward1["demands"],
+        capacity_q_max=ward1["capacity_q_max"],
+        distance_matrix=ward1["distance_matrix"],
+        split_mode="optimal",
+        customer_ids=ward1["customer_ids"],
+        max_vehicles=ward1["fleet_k"],
+        return_detail=True,
+    )
+    dp2 = dec2.decode(
+        fixed_vec.copy(),
+        ward2["demands"],
+        capacity_q_max=ward2["capacity_q_max"],
+        distance_matrix=ward2["distance_matrix"],
+        split_mode="optimal",
+        customer_ids=ward2["customer_ids"],
+        max_vehicles=ward2["fleet_k"],
+        return_detail=True,
+    )
+    assert dp1 == dp2
+
     ev1 = RouteEvaluator(
-        distance_matrix=ward1["distance_matrix_km"],
+        distance_matrix=ward1["distance_matrix"],
         demands=ward1["demands"],
         capacity_q_max=ward1["capacity_q_max"],
+        max_vehicles=ward1["fleet_k"],
+        distance_unit="m",
     )
     ev2 = RouteEvaluator(
-        distance_matrix=ward2["distance_matrix_km"],
+        distance_matrix=ward2["distance_matrix"],
         demands=ward2["demands"],
         capacity_q_max=ward2["capacity_q_max"],
+        max_vehicles=ward2["fleet_k"],
+        distance_unit="m",
     )
     eval_out1 = ev1.evaluate_solution(routes_d1)
     eval_out2 = ev2.evaluate_solution(routes_d2)

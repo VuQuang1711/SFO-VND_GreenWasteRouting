@@ -506,23 +506,29 @@ class GreedyNearestNeighbor:
         error_codes = val_out["error_codes"]
         messages = val_out["messages"]
 
-        # Đánh giá qua Evaluator nếu có (lưu ý nếu distance_matrix của evaluator khác đơn vị, tôn trọng evaluator khi được truyền trực tiếp)
+        # Đánh giá qua Evaluator nếu có
         metrics: Dict[str, Any] = {}
         fitness_val = total_distance if is_benchmark else float("nan")
         total_fuel_l = round(sum(rt.get("route_fuel_liters", 0.0) for rt in per_edge_trace), 6)
         total_co2_kg = round(sum(rt.get("route_co2_kg", 0.0) for rt in per_edge_trace), 6)
         fuel_cost_vnd = round(sum(rt.get("route_variable_fuel_cost_vnd", 0.0) for rt in per_edge_trace), 2)
+        fixed_cost_vnd = 0.0
+        total_cost_vnd = fuel_cost_vnd
         carbon_cost_vnd = 0.0
+        f_ward_normalized = None
 
         if self.evaluator is not None and is_valid:
             metrics = self.evaluator.evaluate_solution(routes)
             fitness_val = float(metrics.get("fitness", fitness_val))
-            # Nếu evaluator đã được nâng cấp chia 1000 hoặc đang ở đơn vị km, lấy chỉ số từ evaluator
-            if "total_fuel_liters" in metrics and self.distance_unit != "m":
+            eval_unit = getattr(self.evaluator, "distance_unit", None)
+            if "total_fuel_liters" in metrics and (eval_unit == self.distance_unit or self.distance_unit != "m"):
                 total_fuel_l = float(metrics["total_fuel_liters"])
                 total_co2_kg = float(metrics["total_co2_kg"])
                 fuel_cost_vnd = float(metrics.get("fuel_cost_vnd", fuel_cost_vnd))
+                fixed_cost_vnd = float(metrics.get("fixed_cost_vnd", 0.0))
+                total_cost_vnd = float(metrics.get("total_cost_vnd", fuel_cost_vnd + fixed_cost_vnd))
                 carbon_cost_vnd = float(metrics.get("carbon_cost_vnd", 0.0))
+                f_ward_normalized = metrics.get("f_ward_normalized")
         elif not is_valid:
             fitness_val = float("inf")
 
@@ -545,7 +551,10 @@ class GreedyNearestNeighbor:
             "total_fuel_liters": 0.0 if is_benchmark else total_fuel_l,
             "total_co2_kg": 0.0 if is_benchmark else total_co2_kg,
             "fuel_cost_vnd": 0.0 if is_benchmark else fuel_cost_vnd,
+            "fixed_cost_vnd": 0.0 if is_benchmark else fixed_cost_vnd,
+            "total_cost_vnd": 0.0 if is_benchmark else total_cost_vnd,
             "carbon_cost_vnd": 0.0 if is_benchmark else carbon_cost_vnd,
+            "f_ward_normalized": None if is_benchmark else f_ward_normalized,
             "fitness": fitness_val,
             "metrics": metrics,
             "decision_trace": decision_trace,

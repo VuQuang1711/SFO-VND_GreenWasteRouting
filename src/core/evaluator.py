@@ -24,6 +24,8 @@ from ..config import (
     CARBON_COST_VND_PER_KG,
     FIXED_VEHICLE_COST_VND,
     DEFAULT_LAMBDA_WEIGHT,
+    WARD_REF_COST_VND,
+    WARD_REF_EMISSION_KG_CO2,
     PENALTY_WEIGHT,
     CAPACITY_Q_MAX,
 )
@@ -106,6 +108,11 @@ class RouteEvaluator:
         if isinstance(self.demands, dict):
             return sum(1 for k in self.demands.keys() if int(k) != self.depot_index)
         return max(0, len(self.demands) - 1)
+
+    def _infer_customer_ids(self) -> Optional[List[int]]:
+        if isinstance(self.demands, dict):
+            return sorted(int(k) for k in self.demands.keys() if int(k) != self.depot_index)
+        return None
 
     def evaluate_route(self, route: List[int]) -> Dict[str, Any]:
         """
@@ -194,6 +201,7 @@ class RouteEvaluator:
         Nếu invalid -> is_valid=False, is_feasible=False, fitness=+inf (không cộng penalty hữu hạn).
         """
         total_customers = self._infer_total_customers()
+        customer_ids = self._infer_customer_ids()
         val_res = self.validator.validate_detailed(
             routes=routes,
             demands=self.demands,
@@ -201,11 +209,13 @@ class RouteEvaluator:
             capacity_q_max=self.capacity_q_max,
             max_vehicles=self.max_vehicles,
             distance_matrix=self.distance_matrix,
+            customer_ids=customer_ids,
         )
 
         if not val_res["is_valid"]:
             return {
                 "fitness": float("inf"),
+                "f_ward_normalized": float("inf"),
                 "is_valid": False,
                 "is_feasible": False,
                 "error_codes": val_res["error_codes"],
@@ -248,17 +258,21 @@ class RouteEvaluator:
             fixed_cost = 0.0
             carbon_cost = 0.0
             total_cost = 0.0
+            f_ward_normalized = None
             fitness = total_distance_raw
         else:
             fuel_cost = total_fuel * self.fuel_price
             fixed_cost = active_vehicles * self.fixed_vehicle_cost
             carbon_cost = total_co2 * self.carbon_cost
             total_cost = fuel_cost + fixed_cost
+            c_ref_eff = self.c_ref if self.c_ref is not None else WARD_REF_COST_VND
+            e_ref_eff = self.e_ref if self.e_ref is not None else WARD_REF_EMISSION_KG_CO2
+            f_ward_normalized = (
+                self.lambda_weight * (total_cost / c_ref_eff)
+                + (1.0 - self.lambda_weight) * (total_co2 / e_ref_eff)
+            )
             if self.c_ref is not None and self.e_ref is not None:
-                fitness = (
-                    self.lambda_weight * (total_cost / self.c_ref)
-                    + (1.0 - self.lambda_weight) * (total_co2 / self.e_ref)
-                )
+                fitness = f_ward_normalized
             else:
                 fitness = total_cost + carbon_cost
 
@@ -267,6 +281,7 @@ class RouteEvaluator:
 
         return {
             "fitness": float(fitness),
+            "f_ward_normalized": float(f_ward_normalized) if f_ward_normalized is not None else None,
             "is_valid": True,
             "is_feasible": True,
             "error_codes": [],

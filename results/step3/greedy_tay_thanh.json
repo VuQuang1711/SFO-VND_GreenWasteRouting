@@ -2,13 +2,16 @@
   "instance_name": "Phường Tây Thạnh",
   "step2_locked_commit": "fc4f074",
   "baseline_note": "Before là nghiệm cơ sở được sinh bởi thuật toán tham lam (Greedy Nearest Neighbor có ràng buộc tải trọng), chỉ dùng làm mốc tham chiếu kỹ thuật ban đầu, KHÔNG phải tuyến vận hành thực tế của đơn vị thu gom.",
-  "handoff_note_for_task1": "Danh sách tuyến routes và per_edge_trace dưới đây dùng làm tuyến cơ sở Greedy Tây Thạnh để Nhiệm vụ 1 (Đức) tính cố định C_ref, E_ref trong evaluator.py. Các cột preliminary_* tính với bộ hệ số mặc định trong src/config.py (chưa cộng c_fixed*K_active).",
+  "evaluator_integration_note": "Đã tích hợp và chấm điểm trực tiếp bằng RouteEvaluator (distance_unit='m', benchmark_mode=False, lambda=0.5, C_ref=235921.57 VND, E_ref=10.234213 kg CO2). Tuyến dự phòng [0, 0] được tách khỏi K_active và không bị tính chi phí cố định c_fixed.",
   "config": {
     "num_customers": 50,
     "depot_index": 0,
     "K_available": 4,
     "capacity_Q_kg": 1500.0,
     "distance_unit": "m",
+    "lambda_weight": 0.5,
+    "C_ref_vnd": 235921.57,
+    "E_ref_kg_co2": 10.234213,
     "tie_break_rule": "Ưu tiên point_id nhỏ hơn khi d(current, candidate) bằng nhau"
   },
   "summary": {
@@ -20,22 +23,29 @@
     "total_load_kg": 3345.0,
     "total_distance_m": 26035.5,
     "total_distance_km": 26.0355,
-    "preliminary_fuel_liters": 3.818735,
-    "preliminary_co2_kg": 10.234214,
-    "preliminary_variable_fuel_cost_vnd": 85921.57,
-    "runtime_seconds": 0.009086
+    "fuel_liters": 3.818736,
+    "co2_kg": 10.234213,
+    "fuel_cost_vnd": 85921.57,
+    "fixed_cost_vnd": 150000.0,
+    "total_cost_vnd": 235921.57,
+    "f_ward_normalized": 1.0,
+    "runtime_seconds": 0.002959
   },
   "comparison_vs_step2_feasible_witness": {
     "step2_witness": {
+      "is_valid": true,
       "K_available": 4,
       "K_active": 3,
       "K_standby": 1,
       "total_load_kg": 3345.0,
       "total_distance_m": 42326.5,
       "total_distance_km": 42.3265,
-      "preliminary_fuel_liters": 6.22792,
-      "preliminary_co2_kg": 16.690828,
-      "preliminary_variable_fuel_cost_vnd": 140128.22,
+      "fuel_liters": 6.227921,
+      "co2_kg": 16.690828,
+      "fuel_cost_vnd": 140128.22,
+      "fixed_cost_vnd": 150000.0,
+      "total_cost_vnd": 290128.22,
+      "f_ward_normalized": 1.430325,
       "route_loads_kg": [
         1475.0,
         1475.0,
@@ -44,15 +54,19 @@
       ]
     },
     "greedy_baseline_before": {
+      "is_valid": true,
       "K_available": 4,
       "K_active": 3,
       "K_standby": 1,
       "total_load_kg": 3345.0,
       "total_distance_m": 26035.5,
       "total_distance_km": 26.0355,
-      "preliminary_fuel_liters": 3.818735,
-      "preliminary_co2_kg": 10.234214,
-      "preliminary_variable_fuel_cost_vnd": 85921.57,
+      "fuel_liters": 3.818736,
+      "co2_kg": 10.234213,
+      "fuel_cost_vnd": 85921.57,
+      "fixed_cost_vnd": 150000.0,
+      "total_cost_vnd": 235921.57,
+      "f_ward_normalized": 1.0,
       "route_loads_kg": [
         1495.0,
         1500.0,
@@ -60,7 +74,9 @@
       ]
     },
     "distance_reduction_m": 16291.0,
-    "distance_reduction_pct": 38.49
+    "distance_reduction_pct": 38.49,
+    "co2_reduction_kg": 6.456615,
+    "cost_reduction_vnd": 54206.66
   },
   "routes": [
     [

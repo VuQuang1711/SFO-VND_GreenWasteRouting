@@ -35,7 +35,13 @@ ROOT_DIR = os.path.abspath(os.path.join(CURRENT_DIR, "..", ".."))
 if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
 
+from src.config import (
+    DEFAULT_LAMBDA_WEIGHT,
+    WARD_REF_COST_VND,
+    WARD_REF_EMISSION_KG_CO2,
+)
 from src.core.data_loader import DataLoader
+from src.core.evaluator import RouteEvaluator
 from src.core.greedy_baseline import GreedyNearestNeighbor, BASELINE_BEFORE_NOTE
 
 STEP3_OUT_DIR = os.path.join(ROOT_DIR, "results", "step3")
@@ -162,8 +168,17 @@ def generate_step2_input_lock(loader: DataLoader) -> Dict[str, Any]:
 
 
 def run_greedy_toy(loader: DataLoader) -> Dict[str, Any]:
-    """Chạy Greedy trên Toy Instance 12 điểm và so sánh với nghiệm chứng Step 2."""
+    """Chạy Greedy trên Toy Instance 12 điểm, chấm qua RouteEvaluator chính thức và so sánh với nghiệm chứng Step 2."""
     toy = loader.load_toy_instance()
+    ev_toy = RouteEvaluator(
+        distance_matrix=toy["distance_matrix"],
+        demands=toy["demands"],
+        capacity_q_max=toy["capacity_q_max"],
+        depot_index=toy["depot_index"],
+        max_vehicles=toy["fleet_k"],
+        distance_unit=toy["distance_unit"],
+        benchmark_mode=False,
+    )
     greedy = GreedyNearestNeighbor(
         distance_matrix=toy["distance_matrix"],
         demands=toy["demands"],
@@ -171,10 +186,13 @@ def run_greedy_toy(loader: DataLoader) -> Dict[str, Any]:
         max_vehicles=toy["fleet_k"],
         depot_index=toy["depot_index"],
         distance_unit=toy["distance_unit"],
+        evaluator=ev_toy,
     )
     res = greedy.solve(customer_ids=toy["customer_ids"], max_vehicles=toy["fleet_k"])
 
     witness = toy.get("feasible_witness") or {}
+    witness_routes = [r["full_path"] for r in witness.get("routes", [])]
+    witness_eval = ev_toy.evaluate_solution(witness_routes) if witness_routes else {}
     witness_dist = float(witness.get("total_distance", 309.36))
 
     payload = {
@@ -198,16 +216,25 @@ def run_greedy_toy(loader: DataLoader) -> Dict[str, Any]:
             "total_load_kg": res["total_load_kg"],
             "total_distance_m": res["total_distance"],
             "total_distance_km": res["total_distance_km"],
-            "preliminary_fuel_liters": res["total_fuel_liters"],
-            "preliminary_co2_kg": res["total_co2_kg"],
-            "preliminary_variable_fuel_cost_vnd": res["fuel_cost_vnd"],
+            "fuel_liters": round(res["total_fuel_liters"], 6),
+            "co2_kg": round(res["total_co2_kg"], 6),
+            "fuel_cost_vnd": round(res["fuel_cost_vnd"], 2),
+            "fixed_cost_vnd": round(res["fixed_cost_vnd"], 2),
+            "total_cost_vnd": round(res["total_cost_vnd"], 2),
             "runtime_seconds": round(res["runtime_seconds"], 6),
         },
         "comparison_vs_step2_witness": {
-            "step2_witness_routes": [r["full_path"] for r in witness.get("routes", [])],
+            "step2_witness_routes": witness_routes,
+            "step2_witness_is_valid": witness_eval.get("is_valid", True),
             "step2_witness_distance_m": witness_dist,
+            "step2_witness_fuel_liters": round(float(witness_eval.get("total_fuel_liters", 0.0)), 6),
+            "step2_witness_co2_kg": round(float(witness_eval.get("total_co2_kg", 0.0)), 6),
+            "step2_witness_total_cost_vnd": round(float(witness_eval.get("total_cost_vnd", 0.0)), 2),
             "greedy_routes": res["routes"],
             "greedy_distance_m": res["total_distance"],
+            "greedy_fuel_liters": round(res["total_fuel_liters"], 6),
+            "greedy_co2_kg": round(res["total_co2_kg"], 6),
+            "greedy_total_cost_vnd": round(res["total_cost_vnd"], 2),
             "distance_diff_m": round(res["total_distance"] - witness_dist, 4),
             "distance_diff_pct": round((res["total_distance"] - witness_dist) / witness_dist * 100.0, 2),
         },
@@ -223,8 +250,20 @@ def run_greedy_toy(loader: DataLoader) -> Dict[str, Any]:
 
 
 def run_greedy_tay_thanh(loader: DataLoader) -> Dict[str, Any]:
-    """Chạy Greedy trên Case Study Phường Tây Thạnh (50 điểm, ma trận 51x51 có hướng) và đối sánh Step 2."""
+    """Chạy Greedy trên Case Study Phường Tây Thạnh (50 điểm, ma trận 51x51 có hướng), chấm qua RouteEvaluator và đối sánh Step 2."""
     ward = loader.load_case_study()
+    ev_ward = RouteEvaluator(
+        distance_matrix=ward["distance_matrix"],
+        demands=ward["demands"],
+        capacity_q_max=ward["capacity_q_max"],
+        depot_index=ward["depot_index"],
+        max_vehicles=ward["fleet_k"],
+        distance_unit=ward["distance_unit"],
+        benchmark_mode=False,
+        c_ref=WARD_REF_COST_VND,
+        e_ref=WARD_REF_EMISSION_KG_CO2,
+        lambda_weight=DEFAULT_LAMBDA_WEIGHT,
+    )
     greedy = GreedyNearestNeighbor(
         distance_matrix=ward["distance_matrix"],
         demands=ward["demands"],
@@ -232,6 +271,7 @@ def run_greedy_tay_thanh(loader: DataLoader) -> Dict[str, Any]:
         max_vehicles=ward["fleet_k"],
         depot_index=ward["depot_index"],
         distance_unit=ward["distance_unit"],
+        evaluator=ev_ward,
     )
     res = greedy.solve(customer_ids=ward["customer_ids"], max_vehicles=ward["fleet_k"])
 
@@ -239,24 +279,19 @@ def run_greedy_tay_thanh(loader: DataLoader) -> Dict[str, Any]:
     with open(witness_path, "r", encoding="utf-8") as f:
         witness = json.load(f)
 
-    # Tính các chỉ số trên nghiệm chứng Step 2 bằng cùng bộ trace để đối sánh công bằng
-    witness_active_routes = [
-        r["route"] for r in witness["routes"] if len(r.get("customer_ids", [])) > 0
-    ]
-    witness_edge_trace = greedy.build_per_edge_trace(witness_active_routes)
-    witness_dist_m = round(sum(rt["route_distance"] for rt in witness_edge_trace), 1)
-    witness_fuel_l = round(sum(rt["route_fuel_liters"] for rt in witness_edge_trace), 6)
-    witness_co2_kg = round(sum(rt["route_co2_kg"] for rt in witness_edge_trace), 6)
-    witness_var_cost_vnd = round(sum(rt["route_variable_fuel_cost_vnd"] for rt in witness_edge_trace), 2)
+    # Đánh giá nghiệm chứng Step 2 (bao gồm tuyến standby [0, 0]) trực tiếp qua RouteEvaluator chính thức
+    witness_all_routes = [r["route"] for r in witness["routes"]]
+    witness_eval = ev_ward.evaluate_solution(witness_all_routes)
+    witness_dist_m = round(float(witness_eval["total_distance_m"]), 1)
 
     payload = {
         "instance_name": ward["name"],
         "step2_locked_commit": STEP2_LOCKED_COMMIT,
         "baseline_note": BASELINE_BEFORE_NOTE,
-        "handoff_note_for_task1": (
-            "Danh sách tuyến routes và per_edge_trace dưới đây dùng làm tuyến cơ sở Greedy Tây Thạnh "
-            "để Nhiệm vụ 1 (Đức) tính cố định C_ref, E_ref trong evaluator.py. "
-            "Các cột preliminary_* tính với bộ hệ số mặc định trong src/config.py (chưa cộng c_fixed*K_active)."
+        "evaluator_integration_note": (
+            "Đã tích hợp và chấm điểm trực tiếp bằng RouteEvaluator (distance_unit='m', benchmark_mode=False, "
+            f"lambda={DEFAULT_LAMBDA_WEIGHT}, C_ref={WARD_REF_COST_VND} VND, E_ref={WARD_REF_EMISSION_KG_CO2} kg CO2). "
+            "Tuyến dự phòng [0, 0] được tách khỏi K_active và không bị tính chi phí cố định c_fixed."
         ),
         "config": {
             "num_customers": ward["dimension"],
@@ -264,6 +299,9 @@ def run_greedy_tay_thanh(loader: DataLoader) -> Dict[str, Any]:
             "K_available": ward["fleet_k"],
             "capacity_Q_kg": ward["capacity_q_max"],
             "distance_unit": ward["distance_unit"],
+            "lambda_weight": DEFAULT_LAMBDA_WEIGHT,
+            "C_ref_vnd": WARD_REF_COST_VND,
+            "E_ref_kg_co2": WARD_REF_EMISSION_KG_CO2,
             "tie_break_rule": "Ưu tiên point_id nhỏ hơn khi d(current, candidate) bằng nhau",
         },
         "summary": {
@@ -275,38 +313,51 @@ def run_greedy_tay_thanh(loader: DataLoader) -> Dict[str, Any]:
             "total_load_kg": res["total_load_kg"],
             "total_distance_m": res["total_distance"],
             "total_distance_km": res["total_distance_km"],
-            "preliminary_fuel_liters": res["total_fuel_liters"],
-            "preliminary_co2_kg": res["total_co2_kg"],
-            "preliminary_variable_fuel_cost_vnd": res["fuel_cost_vnd"],
+            "fuel_liters": round(res["total_fuel_liters"], 6),
+            "co2_kg": round(res["total_co2_kg"], 6),
+            "fuel_cost_vnd": round(res["fuel_cost_vnd"], 2),
+            "fixed_cost_vnd": round(res["fixed_cost_vnd"], 2),
+            "total_cost_vnd": round(res["total_cost_vnd"], 2),
+            "f_ward_normalized": round(float(res["fitness"]), 6),
             "runtime_seconds": round(res["runtime_seconds"], 6),
         },
         "comparison_vs_step2_feasible_witness": {
             "step2_witness": {
+                "is_valid": witness_eval["is_valid"],
                 "K_available": witness["number_of_vehicles"],
-                "K_active": len(witness_active_routes),
-                "K_standby": witness["number_of_vehicles"] - len(witness_active_routes),
+                "K_active": witness_eval["active_vehicles"],
+                "K_standby": witness_eval["standby_vehicles"],
                 "total_load_kg": witness["total_demand_kg"],
                 "total_distance_m": witness_dist_m,
-                "total_distance_km": round(witness_dist_m / 1000.0, 6),
-                "preliminary_fuel_liters": witness_fuel_l,
-                "preliminary_co2_kg": witness_co2_kg,
-                "preliminary_variable_fuel_cost_vnd": witness_var_cost_vnd,
+                "total_distance_km": round(float(witness_eval["total_distance_km"]), 6),
+                "fuel_liters": round(float(witness_eval["total_fuel_liters"]), 6),
+                "co2_kg": round(float(witness_eval["total_co2_kg"]), 6),
+                "fuel_cost_vnd": round(float(witness_eval["fuel_cost_vnd"]), 2),
+                "fixed_cost_vnd": round(float(witness_eval["fixed_cost_vnd"]), 2),
+                "total_cost_vnd": round(float(witness_eval["total_cost_vnd"]), 2),
+                "f_ward_normalized": round(float(witness_eval["fitness"]), 6),
                 "route_loads_kg": [r["route_load_kg"] for r in witness["routes"]],
             },
             "greedy_baseline_before": {
+                "is_valid": res["is_valid"],
                 "K_available": res["max_vehicles"],
                 "K_active": res["active_vehicle_count"],
                 "K_standby": res["standby_vehicle_count"],
                 "total_load_kg": res["total_load_kg"],
                 "total_distance_m": res["total_distance"],
                 "total_distance_km": res["total_distance_km"],
-                "preliminary_fuel_liters": res["total_fuel_liters"],
-                "preliminary_co2_kg": res["total_co2_kg"],
-                "preliminary_variable_fuel_cost_vnd": res["fuel_cost_vnd"],
+                "fuel_liters": round(res["total_fuel_liters"], 6),
+                "co2_kg": round(res["total_co2_kg"], 6),
+                "fuel_cost_vnd": round(res["fuel_cost_vnd"], 2),
+                "fixed_cost_vnd": round(res["fixed_cost_vnd"], 2),
+                "total_cost_vnd": round(res["total_cost_vnd"], 2),
+                "f_ward_normalized": round(float(res["fitness"]), 6),
                 "route_loads_kg": [rt["route_load_kg"] for rt in res["per_edge_trace"]],
             },
             "distance_reduction_m": round(witness_dist_m - res["total_distance"], 2),
             "distance_reduction_pct": round((witness_dist_m - res["total_distance"]) / witness_dist_m * 100.0, 2),
+            "co2_reduction_kg": round(float(witness_eval["total_co2_kg"]) - res["total_co2_kg"], 6),
+            "cost_reduction_vnd": round(float(witness_eval["total_cost_vnd"]) - res["total_cost_vnd"], 2),
         },
         "routes": res["routes"],
         "per_edge_trace": res["per_edge_trace"],

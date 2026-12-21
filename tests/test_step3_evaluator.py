@@ -23,9 +23,13 @@ from src.config import (
     EMISSION_FACTOR_CO2_PER_LITER,
     FUEL_PRICE_VND_PER_LITER,
     FIXED_VEHICLE_COST_VND,
+    DEFAULT_LAMBDA_WEIGHT,
+    WARD_REF_COST_VND,
+    WARD_REF_EMISSION_KG_CO2,
 )
 from src.core.data_loader import DataLoader
 from src.core.evaluator import RouteEvaluator
+from src.core.greedy_baseline import GreedyNearestNeighbor
 
 
 def test_T11_edge_breakdown_cumulative_load_and_reverse_order():
@@ -138,3 +142,56 @@ def test_T12_explicit_distance_unit_invalid_fitness_and_benchmark_mode():
     assert r_bench["total_fuel_liters"] == 0.0
     assert r_bench["total_co2_kg"] == 0.0
     assert r_bench["fixed_cost_vnd"] == 0.0
+
+    # Kiểm tra tuyến standby [0, 0] không làm tăng active_vehicles hay fixed_cost_vnd
+    r_with_standby = ev_m.evaluate_solution([[0, 1, 2, 0], [0, 0]])
+    assert r_with_standby["is_valid"] is True
+    assert r_with_standby["active_vehicles"] == 1
+    assert r_with_standby["standby_vehicles"] == 1
+    assert r_with_standby["fixed_cost_vnd"] == pytest.approx(FIXED_VEHICLE_COST_VND, abs=1e-6)
+
+    # Kiểm tra customer_ids không liên tục trong dict demands (ví dụ ID 2, 4)
+    sparse_mat = np.zeros((6, 6), dtype=float)
+    for u in range(6):
+        for v in range(6):
+            if u != v:
+                sparse_mat[u, v] = 250.0
+    ev_sparse = RouteEvaluator(
+        distance_matrix=sparse_mat,
+        demands={0: 0.0, 2: 35.0, 4: 45.0},
+        capacity_q_max=100.0,
+        distance_unit="m",
+        max_vehicles=2,
+    )
+    r_sparse = ev_sparse.evaluate_solution([[0, 2, 4, 0]])
+    assert r_sparse["is_valid"] is True
+    assert r_sparse["total_distance_km"] == pytest.approx(0.75, abs=1e-9)
+
+    # Kiểm tra F_ward chuẩn hóa trên nghiệm cơ sở Greedy Tây Thạnh khớp đúng 1.000000
+    ward = DataLoader().load_case_study()
+    ev_ward = RouteEvaluator(
+        distance_matrix=ward["distance_matrix"],
+        demands=ward["demands"],
+        capacity_q_max=ward["capacity_q_max"],
+        depot_index=ward["depot_index"],
+        max_vehicles=ward["fleet_k"],
+        distance_unit="m",
+        benchmark_mode=False,
+        c_ref=WARD_REF_COST_VND,
+        e_ref=WARD_REF_EMISSION_KG_CO2,
+        lambda_weight=DEFAULT_LAMBDA_WEIGHT,
+    )
+    g_ward = GreedyNearestNeighbor(
+        distance_matrix=ward["distance_matrix"],
+        demands=ward["demands"],
+        capacity_q_max=ward["capacity_q_max"],
+        max_vehicles=ward["fleet_k"],
+        depot_index=ward["depot_index"],
+        distance_unit="m",
+        evaluator=ev_ward,
+    )
+    res_g = g_ward.solve(customer_ids=ward["customer_ids"], max_vehicles=ward["fleet_k"])
+    assert res_g["is_valid"] is True
+    assert res_g["fitness"] == pytest.approx(1.0, abs=1e-6)
+    assert res_g["total_cost_vnd"] == pytest.approx(WARD_REF_COST_VND, abs=1e-2)
+    assert res_g["total_co2_kg"] == pytest.approx(WARD_REF_EMISSION_KG_CO2, abs=1e-6)
