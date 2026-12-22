@@ -27,6 +27,7 @@ from src.config import (
     WARD_REF_COST_VND,
     WARD_REF_EMISSION_KG_CO2,
 )
+from src.core.cvrplib_loader import CVRPLIBLoader
 from src.core.data_loader import DataLoader
 from src.core.evaluator import RouteEvaluator
 from src.core.greedy_baseline import GreedyNearestNeighbor
@@ -195,3 +196,135 @@ def test_T12_explicit_distance_unit_invalid_fitness_and_benchmark_mode():
     assert res_g["fitness"] == pytest.approx(1.0, abs=1e-6)
     assert res_g["total_cost_vnd"] == pytest.approx(WARD_REF_COST_VND, abs=1e-2)
     assert res_g["total_co2_kg"] == pytest.approx(WARD_REF_EMISSION_KG_CO2, abs=1e-6)
+
+
+def test_T11_ward_xe03_seven_edge_hand_calculation():
+    """
+    T11 bổ sung: Đối chiếu tính tay độc lập 7 chặng trên tuyến Phường Tây Thạnh XE_03:
+    0 -> 45 -> 46 -> 47 -> 48 -> 49 -> 50 -> 0 (tổng 7,969.2 m, 395.0 kg).
+    """
+    ward = DataLoader().load_case_study()
+    ev = RouteEvaluator(
+        distance_matrix=ward["distance_matrix"],
+        demands=ward["demands"],
+        capacity_q_max=ward["capacity_q_max"],
+        depot_index=ward["depot_index"],
+        max_vehicles=ward["fleet_k"],
+        distance_unit="m",
+        benchmark_mode=False,
+    )
+    route = [0, 45, 46, 47, 48, 49, 50, 0]
+    res = ev.evaluate_route(route)
+
+    assert len(res["edge_breakdown"]) == 7
+    assert res["distance_m"] == pytest.approx(7969.2, abs=1e-6)
+    assert res["total_load_kg"] == pytest.approx(395.0, abs=1e-6)
+    assert res["fuel_liters"] == pytest.approx(1.01627234, abs=1e-8)
+    assert res["co2_kg"] == pytest.approx(2.7236098712, abs=1e-8)
+    assert res["variable_cost_vnd"] == pytest.approx(22866.12765, abs=1e-4)
+
+
+def test_T11_ward_asymmetric_longer_route_uses_less_fuel():
+    """
+    T11 bổ sung: Trên mạng đường có hướng Phường Tây Thạnh,
+    0 -> 1 -> 2 -> 0 dài hơn +16.5 m so với 0 -> 2 -> 1 -> 0 nhưng tốn ít nhiên liệu & CO2 hơn
+    do gom điểm nhẹ (q1=35 kg) trước điểm nặng (q2=100 kg).
+    """
+    ward = DataLoader().load_case_study()
+    ev = RouteEvaluator(
+        distance_matrix=ward["distance_matrix"],
+        demands=ward["demands"],
+        capacity_q_max=ward["capacity_q_max"],
+        depot_index=ward["depot_index"],
+        max_vehicles=ward["fleet_k"],
+        distance_unit="m",
+        benchmark_mode=False,
+    )
+    r_fwd = ev.evaluate_route([0, 1, 2, 0])
+    r_rev = ev.evaluate_route([0, 2, 1, 0])
+
+    assert r_fwd["distance_m"] == pytest.approx(2864.6, abs=1e-6)
+    assert r_rev["distance_m"] == pytest.approx(2848.1, abs=1e-6)
+    assert r_fwd["distance_m"] > r_rev["distance_m"]
+    assert r_fwd["fuel_liters"] < r_rev["fuel_liters"]
+    assert r_fwd["co2_kg"] < r_rev["co2_kg"]
+
+
+def test_T11_ward_cost_emission_tradeoff_50k():
+    """
+    T11 bổ sung: Chứng minh tồn tại cặp nghiệm đánh đổi ngược chiều trên Phường Tây Thạnh
+    với c_fixed = 50,000 VND/xe: R_B (4 xe) giảm CO2 (-1.48%) nhưng tăng tổng chi phí (+20.66%)
+    so với R_A (Greedy 3 xe).
+    """
+    ward = DataLoader().load_case_study()
+    ev = RouteEvaluator(
+        distance_matrix=ward["distance_matrix"],
+        demands=ward["demands"],
+        capacity_q_max=ward["capacity_q_max"],
+        depot_index=ward["depot_index"],
+        max_vehicles=ward["fleet_k"],
+        distance_unit="m",
+        benchmark_mode=False,
+        c_ref=WARD_REF_COST_VND,
+        e_ref=WARD_REF_EMISSION_KG_CO2,
+        lambda_weight=DEFAULT_LAMBDA_WEIGHT,
+    )
+    greedy = GreedyNearestNeighbor(
+        distance_matrix=ward["distance_matrix"],
+        demands=ward["demands"],
+        capacity_q_max=ward["capacity_q_max"],
+        max_vehicles=ward["fleet_k"],
+        depot_index=ward["depot_index"],
+        distance_unit="m",
+        evaluator=ev,
+    )
+    routes_a = greedy.solve(customer_ids=ward["customer_ids"], max_vehicles=ward["fleet_k"])["routes"]
+    r0 = routes_a[0]
+    routes_b = [r0[:14] + [0], [0] + r0[14:], routes_a[1], routes_a[2]]
+
+    res_a = ev.evaluate_solution(routes_a)
+    res_b = ev.evaluate_solution(routes_b)
+
+    assert res_a["is_valid"] is True and res_b["is_valid"] is True
+    assert res_a["active_vehicles"] == 3 and res_b["active_vehicles"] == 4
+    assert res_b["total_co2_kg"] < res_a["total_co2_kg"]
+    assert res_b["total_cost_vnd"] > res_a["total_cost_vnd"]
+    assert res_b["fixed_cost_vnd"] - res_a["fixed_cost_vnd"] == pytest.approx(FIXED_VEHICLE_COST_VND, abs=1e-6)
+
+
+@pytest.mark.parametrize(
+    "instance_name,expected_bks",
+    [
+        ("E-n33-k4", 835.0),
+        ("B-n50-k7", 741.0),
+        ("E-n51-k5", 521.0),
+    ],
+)
+def test_T12_cvrplib_benchmark_bks_separation(instance_name, expected_bks):
+    """
+    T12 bổ sung: Kiểm chứng chế độ benchmark_mode=True khớp BKS trên CVRPLIB
+    và trả Fuel/CO2/Cost = 0.0 (không trộn mô hình xanh cấp phường).
+    """
+    loader = CVRPLIBLoader()
+    inst = loader.load_instance(instance_name)
+    sol = loader.load_solution(instance_name)
+    assert sol is not None
+
+    depot = int(inst["depot"])
+    routes = [[depot] + [int(x) for x in r] + [depot] for r in sol["routes"]]
+    ev = RouteEvaluator(
+        distance_matrix=inst["distance_matrix"],
+        demands=inst["demand"],
+        capacity_q_max=inst["capacity"],
+        depot_index=depot,
+        max_vehicles=len(routes),
+        benchmark_mode=True,
+    )
+    res = ev.evaluate_solution(routes)
+
+    assert res["is_valid"] is True
+    assert res["fitness"] == pytest.approx(expected_bks, abs=1e-9)
+    assert res["total_fuel_liters"] == 0.0
+    assert res["total_co2_kg"] == 0.0
+    assert res["fixed_cost_vnd"] == 0.0
+    assert res["f_ward_normalized"] is None

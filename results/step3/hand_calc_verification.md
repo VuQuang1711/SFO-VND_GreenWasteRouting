@@ -43,7 +43,17 @@
 | `50 → 0` | 2407.10 | 2.40710 | 50.0 | 395.0 | 0.135800 | 0.32688418 | 0.87604960 | 7354.8940 |
 | **TỔNG** | **7969.20** | **7.96920** | **395.0** | — | — | **1.01627234** | **2.72360987** | **22866.1276** |
 
-### 4. Khóa mốc tham chiếu cố định `C_ref` và `E_ref` từ Greedy Tây Thạnh
+### 4. Đối chiếu tuyến bất đối xứng Phường Tây Thạnh (`0 → 1 → 2 → 0` vs `0 → 2 → 1 → 0`)
+Dữ liệu: $q_1 = 35.0\text{ kg}$, $q_2 = 100.0\text{ kg}$ (ma trận có hướng 51×51).
+
+| Tuyến | Chặng & khoảng cách (`m`) | Tổng quãng đường (`m`) | Nhiên liệu (`L`) | $\text{CO}_2$ (`kg`) | Chi phí dầu (`VND`) |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **`0 → 1 → 2 → 0`** (nhẹ trước) | `1487.6 + 256.9 + 1120.1` | `2864.6` (`+16.5 m`) | **`0.35016020`** | **`0.93842934`** | **`7878.6045`** |
+| **`0 → 2 → 1 → 0`** (nặng trước) | `1179.7 + 307.9 + 1360.5` | `2848.1` | `0.35035030` | `0.93893880` | `7882.8818` |
+
+> **Nhận xét:** Tuyến `0 → 1 → 2 → 0` dài hơn `+16.5 m` nhưng tiêu thụ ít nhiên liệu và xả ít CO₂ hơn nhờ gom điểm nhẹ trước, điểm nặng sau.
+
+### 5. Khóa mốc tham chiếu cố định `C_ref` và `E_ref` từ Greedy Tây Thạnh
 - Số xe hoạt động: `K_active = 3` (xe standby `[0, 0]`: `0`)
 - Tổng quãng đường: `26.0355 km` (`26035.5 m`)
 - Tổng nhiên liệu: `3.818736 L`
@@ -51,4 +61,10 @@
 - Chi phí nhiên liệu: `85,921.57 VND`
 - Chi phí cố định (`3 × 50,000`): `150,000.00 VND`
 - `C_ref` (tổng chi phí vận hành): **`235,921.57 VND`**
-- **Sai số đối chiếu giữa công thức tay và `RouteEvaluator`:** `0.000000` (khớp tuyệt đối trong sai số dấu phẩy động `< 1e-12`).
+- **Sai số đối chiếu giữa công thức tay và `RouteEvaluator`:** `0.000000` (khớp trong sai số dấu phẩy động `< 1e-12`).
+
+| Phương án (Phường Tây Thạnh, $c_{\text{fixed}} = 50{,}000\text{ VND/xe}$) | $K_{\text{active}}$ | Quãng đường (`km`) | Nhiên liệu (`L`) | $E(R)$ (`kg CO₂`) | $C(R)$ (`VND`) | $F_{\text{ward}}$ ($\lambda=0.5$) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Greedy Tây Thạnh (`R_A`, mốc Ref)** | `3` | `26.0355` | `3.818736` | `10.234213` | **`235,921.57`** | **`1.000000`** |
+| **Tách tuyến 1 (`R_B`, 4 xe)** | `4` | `26.9399` | `3.762338` | **`10.083065`** (`-1.48%`) | `284,652.60` (`+20.66%`) | `1.095894` |
+| **Nghiệm chứng Step 2 (`R_W`, 3 xe + 1 standby)** | `3` | `42.3265` | `6.227921` | `16.690828` (`+63.09%`) | `290,128.22` (`+22.98%`) | `1.430325` |

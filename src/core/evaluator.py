@@ -2,11 +2,11 @@
 Module Đánh giá Hàm Mục tiêu & Phát thải CO2 ước tính (Evaluator Module — Step 3)
 Đề tài: Tối ưu hóa lộ trình thu gom rác thải đô thị bằng thuật toán lai SFO-VND
 Phạm vi:
-- Chế độ A (benchmark_mode=True): Tính tổng khoảng cách chuẩn CVRPLIB (EUC_2D nguyên),
+- Chế độ đối chứng Benchmark CVRPLIB (benchmark_mode=True): Tính tổng khoảng cách chuẩn CVRPLIB (EUC_2D nguyên),
   không tính nhiên liệu/CO2/tiền, không trộn thang đo với dữ liệu phường.
-- Chế độ B (benchmark_mode=False): Dùng mô hình nhiên liệu tuyến tính giản lược phụ thuộc
+- Chế độ đánh giá Xanh cấp phường (benchmark_mode=False): Dùng mô hình nhiên liệu tuyến tính giản lược phụ thuộc
   tải trọng tích lũy L_ij trên từng cạnh (d_ij/1000 khi distance_unit='m'), ước tính CO2,
-  chi phí nhiên liệu + chi phí cố định c_fixed * K_active, và hàm mục tiêu vô hướng chuẩn hóa
+  chi phí nhiên liệu + chi phí cố định c_fixed * K_active, và hàm mục tiêu tổng hợp chuẩn hóa
   F_ward = lambda * (C/C_ref) + (1 - lambda) * (E/E_ref).
 - Bắt buộc kiểm tra hợp lệ qua RouteValidator trước khi tính fitness:
   nếu invalid thì gán is_valid=False, lưu mã lỗi và trả fitness = +inf.
