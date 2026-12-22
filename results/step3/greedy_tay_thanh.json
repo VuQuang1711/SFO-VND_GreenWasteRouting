@@ -29,7 +29,7 @@
     "fixed_cost_vnd": 150000.0,
     "total_cost_vnd": 235921.57,
     "f_ward_normalized": 1.0,
-    "runtime_seconds": 0.002959
+    "runtime_seconds": 0.003213
   },
   "comparison_vs_step2_feasible_witness": {
     "step2_witness": {

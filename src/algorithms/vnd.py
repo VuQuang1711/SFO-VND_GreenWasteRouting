@@ -43,8 +43,8 @@ class VariableNeighborhoodDescent:
         """
         Khởi tạo bộ tối ưu cục bộ VND.
 
-        Giải thích giáo dục:
-        - evaluator: Bộ đánh giá tính Fitness dựa trên mô hình tải trọng động MEET và ISO 14064.
+        Giải thích các tham số:
+        - evaluator: Bộ đánh giá tính Fitness (Benchmark CVRPLIB hoặc mô hình nhiên liệu tuyến tính giản lược phụ thuộc tải trọng).
         - capacity_q_max: Giới hạn tải trọng xe để sàng lọc các nghiệm vi phạm khi Relocate/Swap.
         - strategy: 'first_improvement' (chấp nhận ngay khi thấy nghiệm tốt hơn, chạy rất nhanh,
           cực kỳ phù hợp khi ghép vào vòng lặp của SFO) hoặc 'best_improvement' (quét hết lân cận).

@@ -12,7 +12,7 @@ Tham chiếu học thuật:
 """
 
 import time
-from typing import List, Dict, Tuple, Optional, Any, Union
+from typing import List, Dict, Tuple, Optional, Any, Sequence
 import numpy as np
 
 from ..config import (
@@ -45,14 +45,17 @@ class SailfishOptimizer:
         initial_attack_power: float = DEFAULT_INITIAL_ATTACK_POWER,
         epsilon: float = DEFAULT_ATTACK_POWER_EPSILON,
         max_iterations: int = DEFAULT_MAX_ITERATIONS,
-        random_seed: Optional[int] = 42
+        random_seed: Optional[int] = 42,
+        max_vehicles: Optional[int] = None,
+        split_mode: str = "greedy",
+        customer_ids: Optional[Sequence[int]] = None,
     ):
         """
         Khởi tạo thuật toán SFO.
 
-        Giải thích giáo dục về các tham số:
-        - evaluator: Bộ đánh giá tính quãng đường, nhiên liệu MEET, phát thải CO2 và chi phí.
-        - decoder: Bộ giải mã chuyển vector số thực liên tục thành tuyến xe hợp lệ theo Q_max.
+        Giải thích các tham số:
+        - evaluator: Bộ đánh giá hai chế độ (Benchmark CVRPLIB hoặc Chi phí - CO2 ước tính cấp phường).
+        - decoder: Bộ giải mã chuyển vector số thực liên tục thành tuyến xe hợp lệ theo Q_max và K.
         - dimension: Số chiều của bài toán, tương ứng đúng bằng số lượng điểm thu gom rác (N).
         - number_of_sardines (NS): Số lượng cá mòi (con mồi). NS lớn giúp quét rộng không gian.
         - percentage_of_population (PP): Tỷ lệ cá cờ so với cá mòi (NSF = int(NS * PP)). Thường là 10-20%.
@@ -60,6 +63,9 @@ class SailfishOptimizer:
         - epsilon: Hệ số suy giảm của Attack Power qua các thế hệ.
         - max_iterations: Số vòng lặp tối đa để thuật toán hội tụ.
         - random_seed: Hạt giống ngẫu nhiên cố định để đảm bảo tính tái lập (Fair Comparison).
+        - max_vehicles: Giới hạn đội xe K (mặc định kế thừa từ evaluator.max_vehicles nếu có).
+        - split_mode: 'greedy' hoặc 'optimal' (2D Fleet-Limited Split DP).
+        - customer_ids: Danh sách ID khách hàng tường minh (hỗ trợ cả ID không liên tục).
         """
         if dimension <= 0:
             raise ValueError(f"Lỗi khởi tạo: Số chiều không gian tìm kiếm (dimension={dimension}) phải lớn hơn 0.")
@@ -79,6 +85,13 @@ class SailfishOptimizer:
         self.epsilon = float(epsilon)
         self.max_iterations = int(max_iterations)
         self.random_seed = random_seed
+        self.max_vehicles: Optional[int] = (
+            int(max_vehicles)
+            if max_vehicles is not None
+            else (int(evaluator.max_vehicles) if getattr(evaluator, "max_vehicles", None) is not None else None)
+        )
+        self.split_mode = str(split_mode).strip().lower()
+        self.customer_ids = list(customer_ids) if customer_ids is not None else None
 
         # Số lượng cá cờ: NSF = max(1, int(NS * PP)) theo Eq. 1 & 4
         self.number_of_sailfish = max(1, int(self.number_of_sardines * self.percentage_of_population))
@@ -118,13 +131,29 @@ class SailfishOptimizer:
         )
         return sailfish, sardines
 
+    def _decode_vector(self, vector: np.ndarray) -> List[List[int]]:
+        """Giải mã vector Random-Key có tôn trọng max_vehicles, customer_ids và ma trận có hướng."""
+        decoded = self.decoder.decode(
+            vector=vector,
+            demands=self.evaluator.demands,
+            capacity_q_max=self.decoder.capacity_q_max,
+            distance_matrix=self.evaluator.distance_matrix,
+            split_mode=self.split_mode,
+            customer_ids=self.customer_ids,
+            max_vehicles=self.max_vehicles,
+            return_detail=True,
+        )
+        if isinstance(decoded, dict):
+            return decoded["routes"] if decoded.get("is_valid", False) else []
+        return decoded
+
     def _evaluate_individual(self, vector: np.ndarray) -> Tuple[float, List[List[int]], Dict[str, Any]]:
         """
         Hàm cầu nối đánh giá một cá thể:
-        1. Giải mã vector số thực -> các tuyến xe (Split Decoder).
-        2. Tính toán điểm Fitness, nhiên liệu, CO2 và chi phí (Evaluator).
+        1. Giải mã vector số thực -> các tuyến xe (Split Decoder có trần số xe K).
+        2. Tính toán điểm Fitness, nhiên liệu, CO2 ước tính và chi phí (Evaluator).
         """
-        routes = self.decoder.decode(vector, self.evaluator.demands)
+        routes = self._decode_vector(vector)
         metrics = self.evaluator.evaluate_solution(routes)
         fitness = float(metrics["fitness"])
         return fitness, routes, metrics
@@ -274,7 +303,7 @@ class SailfishOptimizer:
                     if s_fitness[j] < sf_fitness[i]:
                         sailfish[i] = sardines[j].copy()
                         sf_fitness[i] = s_fitness[j]
-                        sf_routes[i] = self.decoder.decode(sailfish[i], self.evaluator.demands)
+                        sf_routes[i] = self._decode_vector(sailfish[i])
                         sf_metrics[i] = self.evaluator.evaluate_solution(sf_routes[i])
 
             # Cập nhật Elite Sailfish (nghiệm tốt nhất hiện tại)

@@ -19,6 +19,7 @@ Thư mục `docs/` được chuẩn hóa toàn diện theo các nguyên tắc k�
 ```text
 docs/
 ├── README.md                      # Cổng điều hướng trung tâm của toàn bộ tài liệu
+├── math_model.md                  # [Step 3] Mô hình Toán học, 2 chế độ Evaluator & Biểu diễn Nghiệm
 │
 ├── reports/                       # Báo cáo chính thức & Hồ sơ nghiệm thu của đề tài
 │   ├── step2_official_report.md   # Mẫu báo cáo chính thức nộp GVHD (10 mục toàn diện, số liệu mới nhất)
@@ -90,8 +91,9 @@ Tùy theo mục đích tra cứu và vai trò, bạn đọc có thể tiếp c�
 | 12 | Hướng dẫn tự kiểm tra từng bước | [`guides/step2_test_guide.md`](./guides/step2_test_guide.md) | Quy trình chạy test & lệnh CLI | **Hoàn tất (PASS)** |
 | 13 | Cẩm nang lý thuyết & thuyết trình | [`guides/theory_and_defense_guide.md`](./guides/theory_and_defense_guide.md) | Kiến thức nền tảng SFO, VND & Q&A | **Hoàn tất (PASS)** |
 | 14 | Cẩm nang giải trình khoa học Step 2 | [`guides/scientific_rationale.md`](./guides/scientific_rationale.md) | Cơ sở khoa học của từng quyết định | **Hoàn tất (PASS)** |
-| **IV** | **KIẾN TRÚC & ROADMAP STEP 3** | | | |
-| 15 | Kiến trúc hệ thống & Thiết kế thuật toán | [`architecture/system_architecture.md`](./architecture/system_architecture.md) | Phân tầng, luồng tối ưu & Roadmap | **Sẵn sàng Step 3** |
+| **IV** | **KIẾN TRÚC & MÔ HÌNH TOÁN HỌC STEP 3** | | | |
+| 15 | Kiến trúc hệ thống & Thiết kế thuật toán | [`architecture/system_architecture.md`](./architecture/system_architecture.md) | Phân tầng, luồng tối ưu & Roadmap | **Hoàn tất (PASS)** |
+| 16 | Mô hình toán học & Biểu diễn nghiệm Step 3 | [`math_model.md`](./math_model.md) | Ký hiệu, giả định, 2 chế độ Evaluator & Split DP | **Hoàn tất (PASS)** |
 
 ---
 
@@ -100,14 +102,14 @@ Tùy theo mục đích tra cứu và vai trò, bạn đọc có thể tiếp c�
 Để kiểm chứng tính toàn vẹn và tính tái lập của toàn bộ hệ thống ngay trên máy trạm cục bộ, thực hiện:
 
 ```powershell
-# 1. Chạy toàn bộ 40 ca kiểm thử Pytest tự động (Core, CVRPLIB Loader, Toy Instance)
-py -m pytest
+# 1. Chạy toàn bộ 61 ca kiểm thử Pytest tự động (Step 2 + Step 3: T01 -> T15)
+py -m pytest tests/ -v
 
-# 2. Chạy bộ kiểm định dữ liệu 24 tiêu chí chặt chẽ của Step 2
+# 2. Chạy bộ kiểm định dữ liệu 30/30 tiêu chí chặt chẽ của Step 2
 py tests/validate_dataset.py
 
-# 3. Chạy kiểm thử nạp 6 bộ Benchmark CVRPLIB
-py -m pytest tests/test_loader.py -v
+# 3. Tái tạo toàn bộ đầu ra Greedy Baseline, lock hash & decision trace Step 3
+py src/core/run_step3_quang.py
 ```
 
 > [!NOTE]

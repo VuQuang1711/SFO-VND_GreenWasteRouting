@@ -19,9 +19,9 @@ Thu gom rác thải sinh hoạt đô thị là bài toán thực tiễn quan tr�
 
 Dự án này nghiên cứu và phát triển mô hình định tuyến phương tiện có ràng buộc tải trọng xanh (**Green Capacitated Vehicle Routing Problem - GCVRP**), kết hợp:
 * **Thuật toán tối ưu toàn cục:** **Sailfish Optimizer (SFO)** trên không gian số thực liên tục.
-* **Cơ chế mã hóa/giải mã:** **Random-Key Encoding + Split Decoder** có xét tải trọng động.
+* **Cơ chế mã hóa/giải mã:** **Random-Key Encoding + Split Decoder** (hỗ trợ cả Greedy Split và 2D Fleet-Limited Split DP có trần đội xe $K$).
 * **Thuật toán tìm kiếm cục bộ:** **Variable Neighborhood Descent (VND)** với 3 cấu trúc lân cận: **2-opt**, **Relocate** và **Swap**.
-* **Mô hình môi trường:** Ước tính lượng phát thải $\text{CO}_2$ theo tải trọng rác tích lũy trên từng cung đường (dựa trên mô hình tiêu thụ nhiên liệu MEET / chuẩn ISO 14064).
+* **Mô hình môi trường & kinh tế:** Ước tính nhiên liệu và phát thải $\text{CO}_2$ theo mô hình tuyến tính giản lược phụ thuộc tải trọng rác tích lũy trên từng cung đường, kết hợp hàm mục tiêu chuẩn hóa $F_{\text{ward}}(R)$ theo mốc cố định $C_{\text{ref}}, E_{\text{ref}}$.
 * **Ứng dụng Web:** Trực quan hóa lộ trình trên mạng đường thực tế từ **OpenStreetMap (OSMnx)** và đối chứng Before/After minh bạch.
 
 ---
@@ -51,10 +51,10 @@ Dự án này nghiên cứu và phát triển mô hình định tuyến phương
 [Quần thể SFO (Vector số thực liên tục)] 
            │
            ▼
-[Bộ giải mã Random-Key + Split Decoder] ──► Tuyến xe hợp lệ (Feasible Routes)
+[Bộ giải mã Random-Key + Split Decoder (Greedy / 2D Split DP)] ──► Tuyến xe ứng viên
            │
            ▼
-[Hàm đánh giá Fitness: Chi phí + CO2 động + Phạt]
+[Hậu kiểm RouteValidator (6 ràng buộc cứng) & RouteEvaluator 2 chế độ (CVRPLIB / F_ward)]
            │
            ▼
 [Tinh chỉnh cục bộ VND (2-opt ➔ Relocate ➔ Swap)] ──► Cập nhật nghiệm ưu tú
@@ -90,27 +90,33 @@ SFO-VND_GreenWasteRouting/
 │   │   ├── vnd.py             # 3 toán tử: 2-opt, Relocate, Swap
 │   │   └── hybrid_sfo_vnd.py  # Thuật toán lai hoàn chỉnh SFO-VND
 │   ├── core/
-│   │   ├── cvrplib_loader.py  # Bộ nạp CVRPLIB chuẩn quốc tế dùng vrplib
-│   │   ├── data_loader.py     # Bộ nạp dữ liệu định tuyến phòng thủ
-│   │   ├── decoder.py         # Bộ giải mã Random-Key + Split Decoder
-│   │   ├── evaluator.py       # Hàm tính Fitness, Nhiên liệu & Phát thải CO2 (MEET/ISO 14064)
-│   │   └── validator.py       # Kiểm tra 4 điều kiện cứng của nghiệm
+│   │   ├── cvrplib_loader.py  # Bộ nạp CVRPLIB chuẩn quốc tế dùng vrplib (EUC_2D nint)
+│   │   ├── data_loader.py     # Bộ nạp dữ liệu Strict Validation (distance_unit tường minh)
+│   │   ├── decoder.py         # Random-Key + Greedy Split + 2D Fleet-Limited Split DP
+│   │   ├── validator.py       # Kiểm định 6 nhóm ràng buộc cứng & tách xe dự phòng [0, 0]
+│   │   ├── evaluator.py       # Hàm mục tiêu 2 chế độ tách biệt (Benchmark CVRPLIB & F_ward)
+│   │   ├── greedy_baseline.py # Thuật toán cơ sở Before (Greedy NN có ràng buộc Q, K & trace)
+│   │   └── run_step3_quang.py # Script khóa đầu vào Step 2 & xuất toàn bộ JSON/trace Step 3
 │   ├── map/
 │   │   ├── extract_map.py     # Trích xuất ranh giới, đồ thị có hướng, snap và Dijkstra
 │   │   └── route_mapper.py    # Ánh xạ tọa độ và vẽ tuyến lên Folium/Leaflet
 │   └── baselines/
-│       ├── greedy_baseline.py # Phương án Before (Nearest Neighbor)
-│       └── ga_baseline.py     # Giải thuật Di truyền (GA) đối chứng
-├── web/                       # Ứng dụng Web Demo
+│       └── greedy.py          # Wrapper tương thích ngược trỏ về src/core/greedy_baseline.py
+├── web/                       # Ứng dụng Web Demo (Streamlit Dashboard)
+│   ├── app.py
 │   ├── static/                # CSS, JS, Icon
 │   └── templates/             # Giao diện HTML bản đồ
-├── tests/                     # Bộ kiểm thử tự động (57/57 tests PASS)
-│   ├── test_loader.py         # Kiểm tra nạp 6 bộ benchmark CVRPLIB
-│   ├── test_toy_instance.py   # Kiểm tra 8 ca biên cho instance nhỏ
-│   ├── validate_dataset.py    # Kiểm định 7 Suite chất lượng dữ liệu
-│   └── test_core_and_algorithms.py
-├── docs/                      # Tài liệu và báo cáo toàn diện (Đã chuẩn hóa)
+├── tests/                     # Bộ kiểm thử tự động (61/61 tests PASS + 30/30 validate_dataset PASS)
+│   ├── test_loader.py             # Kiểm tra nạp 6 bộ benchmark CVRPLIB (25 tests)
+│   ├── test_toy_instance.py       # Kiểm tra 8 ca biên cho instance nhỏ (8 tests)
+│   ├── test_core_and_algorithms.py# Kiểm tra tích hợp Core & Algorithms (8 tests)
+│   ├── test_step3_hien.py         # Kiểm tra Step 3: T01–T07, T10, T13 (13 tests)
+│   ├── test_step3_quang.py        # Kiểm tra Step 3: Data Contract, T08, T09, T14, T15 (5 tests)
+│   ├── test_step3_evaluator.py    # Kiểm tra Step 3: T11, T12 & tính tay Cost/CO2 (2 tests)
+│   └── validate_dataset.py        # Kiểm định 30 tiêu chí chất lượng dữ liệu Step 2
+├── docs/                      # Tài liệu mô hình toán học và báo cáo toàn diện
 │   ├── README.md              # Cổng tra cứu tài liệu trung tâm (Master Portal)
+│   ├── math_model.md          # Tài liệu Mô hình Toán học & Biểu diễn Nghiệm (Step 3)
 │   ├── reports/               # Báo cáo chính thức, nghiệm thu & cơ sở địa lý
 │   │   ├── step2_official_report.md   # Báo cáo tổng thể nộp GVHD (10 mục chuẩn)
 │   │   ├── step2_executive_summary.md # Biên bản nghiệm thu nội bộ Step 2
@@ -130,10 +136,12 @@ SFO-VND_GreenWasteRouting/
 │   │   └── scientific_rationale.md    # Cẩm nang giải trình khoa học "Tại sao làm vậy"
 │   └── architecture/          # Kiến trúc hệ thống & Lộ trình triển khai Step 3
 │       └── system_architecture.md     # Sơ đồ phân tầng, luồng tối ưu & roadmap Step 3
-├── results/                   # Bằng chứng kết quả & kiểm tra
+├── results/                   # Bằng chứng kết quả & biên bản kiểm thử
 │   ├── figures/               # map_boundary.png, map.png, toy_hand_calculation.png
-│   ├── logs/                  # validation_report.log
+│   ├── logs/                  # validation_report.log (Step 2 locked)
+│   ├── step3/                 # Toàn bộ JSON tuyến Greedy, bảng tính tay, lock hash & pytest log Step 3
 │   └── benchmark_metadata.csv # Bảng metadata 6 bộ CVRPLIB
+├── main.py                    # Điểm khởi chạy CLI / Streamlit Dashboard
 ├── requirements.txt           # Danh sách thư viện Python thực tế
 ├── .gitignore
 └── README.md
@@ -143,11 +151,11 @@ SFO-VND_GreenWasteRouting/
 
 ## 👥 5. Thành viên nhóm nghiên cứu (Team Members)
 
-| STT | Họ và tên | Ngành | Vai trò & Trách nhiệm chính trong Step 2 |
+| STT | Họ và tên | Ngành | Vai trò & Trách nhiệm chính (Step 2 & Step 3) |
 | :---: | :--- | :---: | :--- |
-| 1 | **Vũ Thế Quang** *(Nhóm trưởng)* | Khoa Học Dữ Liệu | Khóa schema, kịch bản $K-Q-\text{demand}$; tạo validator tự động, feasible witness; theo dõi R1–R8. |
-| 2 | **Lê Nguyễn Tâm Đức** | Khoa Học Dữ Liệu | Xác định phường nghiên cứu, trích xuất ranh giới GIS OSMnx, xử lý đồ thị có hướng và tính ma trận khoảng cách Dijkstra. |
-| 3 | **Nguyễn Ngọc Thảo Hiền** | Khoa Học Dữ Liệu | Tải và kiểm tra 6 bộ benchmark CVRPLIB, lập bảng metadata và xây dựng bộ kiểm thử nạp benchmark `test_loader.py`. |
+| 1 | **Vũ Thế Quang** *(Nhóm trưởng)* | Khoa Học Dữ Liệu | Khóa schema & đầu vào Step 2 (`step2_input_lock.json`); kiểm thử ma trận có hướng (`T08, T09`); xây dựng `greedy_baseline.py` kèm trace (`T14, T15`). |
+| 2 | **Lê Nguyễn Tâm Đức** | Khoa Học Dữ Liệu | Trích xuất GIS & ma trận Dijkstra OSMnx (Step 2); mô hình toán học `docs/math_model.md`, `evaluator.py` 2 chế độ, bảng tính tay & kiểm thử `T11, T12`. |
+| 3 | **Nguyễn Ngọc Thảo Hiền** | Khoa Học Dữ Liệu | Chuẩn hóa 6 bộ benchmark CVRPLIB (Step 2); xây dựng Random-Key, Greedy Split & 2D Split DP (`decoder.py`), `validator.py` 6 ràng buộc & kiểm thử `T01–T07, T10, T13`. |
 
 ---
 
@@ -155,7 +163,7 @@ SFO-VND_GreenWasteRouting/
 
 * **Mã commit khóa dữ liệu đầu vào Step 2:** `fc4f074` (`chinh sua file theo gop y cua thay` — hoàn thiện Strict Validation, xóa bỏ `dropna()`, xóa cắt giảm demand và xóa hoàn toàn Haversine fallback).
 * **Tệp metadata khóa đầu vào & hash kiểm chứng:** `results/step3/step2_input_lock.json`.
-* **Môi trường phát triển chuẩn:** Windows 11 64-bit, Python 3.13, `osmnx 2.1.1`, `vrplib 2.2.0`, `networkx 3.6.1`, `geopandas 1.2.0`, `pandas 3.0.3`, `numpy 2.4.5`, `pytest 9.0.3`.
+* **Môi trường phát triển chuẩn:** Windows 11 64-bit, Python 3.13.14, `osmnx`, `vrplib`, `networkx`, `geopandas`, `pandas`, `numpy`, `pytest` (chi tiết phiên bản và SHA-256 của 24 tệp đầu vào được khóa tự động trong `results/step3/step2_input_lock.json`).
 
 | Bộ dữ liệu khóa | Đường dẫn chuẩn | Quy mô & Cấu hình | Đơn vị gốc |
 | :--- | :--- | :--- | :--- |

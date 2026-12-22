@@ -71,7 +71,7 @@
         ]
       ],
       "diagnostic_if_infeasible": null,
-      "runtime_seconds": 0.001409
+      "runtime_seconds": 0.001384
     },
     {
       "instance": "B-n50-k7",
@@ -171,7 +171,7 @@
         ]
       ],
       "diagnostic_if_infeasible": null,
-      "runtime_seconds": 0.004396
+      "runtime_seconds": 0.00253
     },
     {
       "instance": "E-n51-k5",
@@ -264,7 +264,7 @@
         ]
       ],
       "diagnostic_if_infeasible": null,
-      "runtime_seconds": 0.003188
+      "runtime_seconds": 0.003294
     },
     {
       "instance": "A-n53-k7",
@@ -367,7 +367,7 @@
         ]
       ],
       "diagnostic_if_infeasible": null,
-      "runtime_seconds": 0.002934
+      "runtime_seconds": 0.003113
     },
     {
       "instance": "A-n60-k9",
@@ -485,7 +485,7 @@
         ]
       ],
       "diagnostic_if_infeasible": null,
-      "runtime_seconds": 0.003558
+      "runtime_seconds": 0.0044
     },
     {
       "instance": "E-n76-k7",
@@ -611,7 +611,7 @@
         ]
       ],
       "diagnostic_if_infeasible": null,
-      "runtime_seconds": 0.006806
+      "runtime_seconds": 0.006724
     }
   ]
 }

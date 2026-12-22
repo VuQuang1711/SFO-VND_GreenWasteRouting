@@ -29,16 +29,19 @@ from src.config import (
     DEFAULT_NUMBER_OF_SARDINES,
     DEFAULT_PERCENTAGE_OF_POPULATION,
     EMISSION_FACTOR_CO2_PER_LITER,
-    FUEL_PRICE_VND_PER_LITER
+    FUEL_PRICE_VND_PER_LITER,
+    DEFAULT_LAMBDA_WEIGHT,
+    WARD_REF_COST_VND,
+    WARD_REF_EMISSION_KG_CO2,
 )
 from src.core.data_loader import DataLoader
 from src.core.decoder import RouteDecoder
 from src.core.evaluator import RouteEvaluator
 from src.core.validator import RouteValidator
+from src.core.greedy_baseline import GreedyNearestNeighbor
 from src.algorithms.sfo import SailfishOptimizer
 from src.algorithms.vnd import VariableNeighborhoodDescent
 from src.algorithms.hybrid_sfo_vnd import HybridSFOVND
-from src.baselines.greedy import GreedyNearestNeighbor
 
 
 # Cấu hình giao diện trang web
@@ -54,7 +57,7 @@ st.title("🚛 GreenWaste Route AI: Hệ Thống Tối Ưu Tuyến Thu Gom Rác 
 st.markdown(
     "> **Đề tài Nghiên cứu Khoa học Sinh viên:** Tối ưu hóa lộ trình thu gom rác thải đô thị "
     "nhằm giảm chi phí và phát thải carbon bằng thuật toán **Sailfish Optimizer lai Variable Neighborhood Descent (SFO-VND)**.<br>"
-    "> **Khu vực thử nghiệm:** Phường Sơn Kỳ, Quận Tân Phú, TP. Hồ Chí Minh.",
+    "> **Khu vực thử nghiệm:** Phường Tây Thạnh, Quận Tân Phú, TP. Hồ Chí Minh.",
     unsafe_allow_html=True
 )
 
@@ -139,13 +142,21 @@ with tab_summary:
         height=300
     )
 
-# Chuẩn bị bộ đánh giá và giải mã
+# Chuẩn bị bộ đánh giá và giải mã theo chuẩn Step 3 (distance_unit='m' cho ma trận OSMnx Phường Tây Thạnh)
+fleet_k = int(dataset.get("fleet_k", 4))
+customer_ids = dataset.get("customer_ids")
 decoder = RouteDecoder(capacity_q_max=truck_capacity, depot_index=DEPOT_INDEX)
 evaluator = RouteEvaluator(
     distance_matrix=dataset["distance_matrix"],
     demands=dataset["demands"],
     capacity_q_max=truck_capacity,
-    depot_index=DEPOT_INDEX
+    depot_index=DEPOT_INDEX,
+    max_vehicles=fleet_k,
+    distance_unit=dataset.get("distance_unit", "m"),
+    benchmark_mode=False,
+    c_ref=WARD_REF_COST_VND,
+    e_ref=WARD_REF_EMISSION_KG_CO2,
+    lambda_weight=DEFAULT_LAMBDA_WEIGHT,
 )
 validator = RouteValidator(capacity_q_max=truck_capacity, depot_index=DEPOT_INDEX)
 
@@ -159,10 +170,15 @@ if run_button:
 
         results = {}
 
-        # 1. Chạy Baseline Tham ăn (Before)
-        greedy = GreedyNearestNeighbor(evaluator=evaluator, capacity_q_max=truck_capacity)
+        # 1. Chạy Baseline Tham lam (Before)
+        greedy = GreedyNearestNeighbor(
+            evaluator=evaluator,
+            capacity_q_max=truck_capacity,
+            max_vehicles=fleet_k,
+            distance_unit=dataset.get("distance_unit", "m"),
+        )
         t0 = time.time()
-        res_greedy = greedy.solve(total_cust)
+        res_greedy = greedy.solve(total_customers=total_cust, customer_ids=customer_ids, max_vehicles=fleet_k)
         res_greedy["runtime"] = time.time() - t0
         results["greedy"] = res_greedy
 
@@ -174,7 +190,9 @@ if run_button:
                 dimension=total_cust,
                 number_of_sardines=num_sardines,
                 max_iterations=max_iters,
-                random_seed=rand_seed
+                random_seed=rand_seed,
+                max_vehicles=fleet_k,
+                customer_ids=customer_ids,
             )
             res_sfo = sfo.optimize()
             results["sfo"] = res_sfo
@@ -188,7 +206,9 @@ if run_button:
                 number_of_sardines=num_sardines,
                 max_iterations=max_iters,
                 vnd_trigger_interval=vnd_interval,
-                random_seed=rand_seed
+                random_seed=rand_seed,
+                max_vehicles=fleet_k,
+                customer_ids=customer_ids,
             )
             res_hybrid = hybrid.optimize()
             results["hybrid"] = res_hybrid
@@ -220,28 +240,28 @@ if res is not None:
             h_co2 = hybrid_res["metrics"]["total_co2_kg"]
             co2_diff_pct = (g_co2 - h_co2) / g_co2 * 100.0
 
-            g_cost = greedy_res["fuel_cost_vnd"]
-            h_cost = hybrid_res["metrics"]["fuel_cost_vnd"]
-            cost_diff_pct = (g_cost - h_cost) / g_cost * 100.0
+            g_cost = greedy_res["total_cost_vnd"]
+            h_cost = hybrid_res["metrics"]["total_cost_vnd"]
+            cost_diff_pct = (g_cost - h_cost) / g_cost * 100.0 if g_cost > 0 else 0.0
 
             col_m1, col_m2, col_m3, col_m4 = st.columns(4)
             col_m1.metric("Tổng Quãng Đường", f"{h_dist:.2f} km", f"-{dist_diff_pct:.1f}%")
             col_m2.metric("Nhiên Liệu Tiêu Thụ", f"{h_fuel:.2f} Lít", f"-{fuel_diff_pct:.1f}%")
-            col_m3.metric("Phát Thải CO2 (ISO 14064)", f"{h_co2:.2f} kg", f"-{co2_diff_pct:.1f}%")
-            col_m4.metric("Chi Phí Nhiên Liệu", f"{h_cost:,.0f} đ", f"-{cost_diff_pct:.1f}%")
+            col_m3.metric("Phát Thải CO2 Ước Tính", f"{h_co2:.2f} kg", f"-{co2_diff_pct:.1f}%")
+            col_m4.metric("Tổng Chi Phí Vận Hành", f"{h_cost:,.0f} đ", f"-{cost_diff_pct:.1f}%")
 
             st.write("### Chi tiết đối chứng số liệu:")
             comparison_table = pd.DataFrame({
                 "Chỉ Số Đánh Giá": [
                     "Tổng quãng đường di chuyển (km)",
                     "Lượng dầu Diesel tiêu thụ (Lít)",
-                    "Lượng phát thải CO2 (kg)",
-                    "Chi phí nhiên liệu vận hành (VNĐ)",
-                    "Số lượng xe sử dụng",
+                    "Lượng phát thải CO2 ước tính (kg)",
+                    "Tổng chi phí vận hành (VNĐ)",
+                    "Số lượng xe hoạt động (K_active)",
                     "Hệ số lấp đầy tải trọng bình quân (%)",
                     "Thời gian tính toán CPU (giây)"
                 ],
-                "Phương án Before (Kinh nghiệm/Tham ăn)": [
+                "Phương án Before (Baseline Tham lam)": [
                     f"{g_dist:.2f}",
                     f"{g_fuel:.2f}",
                     f"{g_co2:.2f}",
@@ -336,13 +356,13 @@ if res is not None:
         col_x1, col_x2 = st.columns(2)
 
         with col_x1:
-            st.markdown("#### 1. Mô hình Tiêu thụ Nhiên liệu Động MEET")
-            st.latex(r"f(L_{ij}) = f_{\text{empty}} + \alpha \cdot L_{ij}")
-            st.latex(r"\text{Fuel}_{\text{total}} = \sum_{(i,j)} d_{ij} \cdot f(L_{ij})")
-            st.caption("Suất tiêu thụ nhiên liệu biến thiên theo tải trọng rác tích lũy dọc tuyến.")
+            st.markdown("#### 1. Mô hình Nhiên liệu Tuyến tính Giản lược theo Tải trọng")
+            st.latex(r"\text{Fuel}_{ij}^{k} = \frac{d_{ij}}{1000}\left(\rho_0 + \beta \cdot L_{ij}^{k}\right)")
+            st.caption("Suất tiêu thụ nhiên liệu ước tính biến thiên theo tải trọng rác tích lũy trên từng cạnh.")
 
-            st.markdown("#### 2. Kiểm kê Phát thải Carbon ISO 14064")
-            st.latex(r"\text{CO}_2\text{ (kg)} = \text{Fuel (Lít)} \times 2.68\text{ (kg CO}_2\text{/Lít)}")
+            st.markdown("#### 2. Ước tính Phát thải CO2 & Hàm Mục tiêu Chuẩn hóa")
+            st.latex(r"E(R) = EF \cdot \sum_{k} \sum_{(i,j)\in r_k} \text{Fuel}_{ij}^{k}")
+            st.latex(r"F_{\text{ward}}(R) = \lambda \frac{C(R)}{C_{\text{ref}}} + (1-\lambda)\frac{E(R)}{E_{\text{ref}}}")
 
         with col_x2:
             st.markdown("#### 3. Cường độ Tấn công SFO (Attack Power)")

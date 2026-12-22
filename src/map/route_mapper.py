@@ -38,7 +38,7 @@ class RouteMapper:
         Khởi tạo bộ vẽ bản đồ.
 
         Tham số:
-        - depot_coords: Tọa độ GPS [vĩ độ, kinh độ] của bãi tập kết Depot (mặc định tại Phường Sơn Kỳ).
+        - depot_coords: Tọa độ GPS [vĩ độ, kinh độ] của bãi tập kết Depot (mặc định tại Phường Tây Thạnh).
         - zoom_start: Mức độ phóng to ban đầu khi mở bản đồ tương tác.
         """
         self.depot_coords = list(depot_coords)
@@ -145,22 +145,23 @@ class RouteMapper:
         ).add_to(route_map)
 
         # 1. Đánh dấu Trạm tập kết Depot trung tâm
+        depot_label = points_info.get(0, {}).get("name", "Trạm tập kết rác Phường Tây Thạnh")
         depot_fg = folium.FeatureGroup(name="★ Trạm tập kết (Depot 0)", show=True)
         depot_popup = f"""
         <div style="font-family: Arial, sans-serif; min-width: 240px; line-height: 1.5;">
             <div style="background-color: #0f172a; color: white; padding: 6px 10px; border-radius: 4px; font-weight: bold; margin-bottom: 6px;">
-                ★ TRẠM TẬP KẾT RÁC SƠN KỲ (DEPOT 0)
+                ★ {depot_label.upper()} (DEPOT 0)
             </div>
             <div style="font-size: 12px; color: #334155;">
-                <b>Vị trí:</b> Trung tâm điều phối rác Phường Sơn Kỳ<br>
-                <i>100% các xe thu gom bắt buộc xuất phát từ đây và quay về đây xả rác để hoàn tất chu trình.</i>
+                <b>Vị trí:</b> Trạm tập kết / trung chuyển rác Phường Tây Thạnh<br>
+                <i>100% các xe thu gom hoạt động bắt buộc xuất phát từ đây và quay về đây xả rác để hoàn tất chu trình.</i>
             </div>
         </div>
         """
         folium.Marker(
             location=self.depot_coords,
             popup=depot_popup,
-            tooltip="★ Trạm tập kết rác Sơn Kỳ (Depot 0) - Xuất phát & Quay về",
+            tooltip=f"★ {depot_label} (Depot 0) - Xuất phát & Quay về",
             icon=folium.Icon(color="black", icon="star", prefix="fa")
         ).add_to(depot_fg)
         depot_fg.add_to(route_map)
@@ -214,7 +215,7 @@ class RouteMapper:
                 node_type = info.get('node_type', 'Nhà dân')
 
                 is_last_stop = (step_order == total_pts)
-                next_step_str = "Quay về Trạm tập kết Sơn Kỳ (Depot 0) xả rác hoàn tất chu trình 🏁" if is_last_stop else f"Tiếp tục ghé Điểm dừng #{step_order + 1}"
+                next_step_str = f"Quay về {depot_label} (Depot 0) xả rác hoàn tất chu trình 🏁" if is_last_stop else f"Tiếp tục ghé Điểm dừng #{step_order + 1}"
 
                 popup_content = f"""
                 <div style="font-family: Arial, sans-serif; min-width: 230px; line-height: 1.5;">
@@ -313,7 +314,7 @@ class RouteMapper:
             </h4>
             <div style="margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px dashed #e2e8f0;">
                 <span style="color: black; font-size: 15px; margin-right: 4px;">★</span>
-                <b>Depot 0:</b> Trạm tập kết Sơn Kỳ (Bắt đầu & Kết thúc)
+                <b>Depot 0:</b> {depot_label} (Bắt đầu & Kết thúc)
             </div>
             {legend_items_html}
             

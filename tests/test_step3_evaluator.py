@@ -1,4 +1,4 @@
-﻿"""
+"""
 Bộ Kiểm thử Step 3 — Evaluator & Mô hình Chi phí/CO₂ (T11, T12)
 Kiểm tra:
 - T11: Cộng tay tải trọng tích lũy L_ij theo từng cạnh; Fuel/CO2 thay đổi khi đảo thứ tự thu gom.
@@ -58,7 +58,7 @@ def test_T11_edge_breakdown_cumulative_load_and_reverse_order():
     fwd_route = [0, 1, 2, 3, 4, 0]
     rev_route = [0, 4, 3, 2, 1, 0]
 
-    # Tính tay độc lập từng cạnh cho tuyến thuận
+    # 1. Toy XE_01: Tính tay độc lập từng cạnh cho tuyến thuận vs đảo ngược
     hand_load = 0.0
     hand_fuel = 0.0
     hand_dist_m = 0.0
@@ -89,6 +89,59 @@ def test_T11_edge_breakdown_cumulative_load_and_reverse_order():
     assert res_rev["distance_m"] == pytest.approx(res_fwd["distance_m"], abs=1e-9)
     assert abs(res_rev["fuel_liters"] - res_fwd["fuel_liters"]) > 1e-6
     assert abs(res_rev["co2_kg"] - res_fwd["co2_kg"]) > 1e-6
+
+    # 2. Phường Tây Thạnh XE_03 (7 chặng) & cặp tuyến bất đối xứng 0->1->2->0 vs 0->2->1->0 & đánh đổi R_A vs R_B
+    ward = DataLoader().load_case_study()
+    ev_ward = RouteEvaluator(
+        distance_matrix=ward["distance_matrix"],
+        demands=ward["demands"],
+        capacity_q_max=ward["capacity_q_max"],
+        depot_index=ward["depot_index"],
+        max_vehicles=ward["fleet_k"],
+        distance_unit="m",
+        benchmark_mode=False,
+        c_ref=WARD_REF_COST_VND,
+        e_ref=WARD_REF_EMISSION_KG_CO2,
+        lambda_weight=DEFAULT_LAMBDA_WEIGHT,
+    )
+
+    xe03_route = [0, 45, 46, 47, 48, 49, 50, 0]
+    res_xe03 = ev_ward.evaluate_route(xe03_route)
+    assert len(res_xe03["edge_breakdown"]) == 7
+    assert res_xe03["total_load_kg"] == pytest.approx(395.0, abs=1e-9)
+    assert res_xe03["distance_m"] == pytest.approx(7969.2, abs=1e-6)
+    assert res_xe03["fuel_liters"] == pytest.approx(1.01627234, abs=1e-8)
+    assert res_xe03["co2_kg"] == pytest.approx(2.72360987, abs=1e-8)
+    assert res_xe03["variable_cost_vnd"] == pytest.approx(22866.12765, abs=1e-4)
+
+    # Tuyến 0->1->2->0 dài hơn 0->2->1->0 là +16.5 m nhưng gom điểm nhẹ (35 kg) trước điểm nặng (100 kg) nên ít Fuel/CO2 hơn
+    r_light_first = ev_ward.evaluate_route([0, 1, 2, 0])
+    r_heavy_first = ev_ward.evaluate_route([0, 2, 1, 0])
+    assert r_light_first["distance_m"] - r_heavy_first["distance_m"] == pytest.approx(16.5, abs=1e-6)
+    assert r_light_first["fuel_liters"] < r_heavy_first["fuel_liters"]
+    assert r_light_first["co2_kg"] < r_heavy_first["co2_kg"]
+
+    # Đánh đổi thực nghiệm Chi phí C(R) và Phát thải E(R) khi tách tuyến Greedy từ 3 xe (R_A) sang 4 xe (R_B)
+    g_ward = GreedyNearestNeighbor(
+        distance_matrix=ward["distance_matrix"],
+        demands=ward["demands"],
+        capacity_q_max=ward["capacity_q_max"],
+        max_vehicles=ward["fleet_k"],
+        depot_index=ward["depot_index"],
+        distance_unit="m",
+        evaluator=ev_ward,
+    )
+    routes_a = g_ward.solve(customer_ids=ward["customer_ids"], max_vehicles=ward["fleet_k"])["routes"]
+    r0 = routes_a[0]
+    routes_b = [r0[:14] + [0], [0] + r0[14:], routes_a[1], routes_a[2]]
+
+    eval_a = ev_ward.evaluate_solution(routes_a)
+    eval_b = ev_ward.evaluate_solution(routes_b)
+    assert eval_a["is_valid"] is True and eval_b["is_valid"] is True
+    assert eval_a["active_vehicles"] == 3 and eval_b["active_vehicles"] == 4
+    assert eval_b["total_co2_kg"] < eval_a["total_co2_kg"]
+    assert eval_b["total_cost_vnd"] > eval_a["total_cost_vnd"]
+    assert eval_b["fixed_cost_vnd"] - eval_a["fixed_cost_vnd"] == pytest.approx(FIXED_VEHICLE_COST_VND, abs=1e-6)
 
 
 def test_T12_explicit_distance_unit_invalid_fitness_and_benchmark_mode():

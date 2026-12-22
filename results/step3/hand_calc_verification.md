@@ -43,8 +43,18 @@
 | `50 → 0` | 2407.10 | 2.40710 | 50.0 | 395.0 | 0.135800 | 0.32688418 | 0.87604960 | 7354.8940 |
 | **TỔNG** | **7969.20** | **7.96920** | **395.0** | — | — | **1.01627234** | **2.72360987** | **22866.1276** |
 
-### 4. Khóa mốc tham chiếu cố định `C_ref` và `E_ref` từ Greedy Tây Thạnh
-- Số xe hoạt động: `K_active = 3` (xe standby `[0, 0]`: `0`)
+### 4. Đối chiếu tuyến bất đối xứng Phường Tây Thạnh (`0 → 1 → 2 → 0` vs `0 → 2 → 1 → 0`)
+Dữ liệu thực tế từ `collection_points.csv` & `distance_matrix.csv` (51×51 có hướng): $q_1 = 35.0\text{ kg}$, $q_2 = 100.0\text{ kg}$.
+
+| Tuyến | Chặng & khoảng cách có hướng (`m`) | Tổng quãng đường (`m`) | Nhiên liệu (`L`) | $\text{CO}_2$ ước tính (`kg`) | Chi phí dầu (`VND`) |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **`0 → 1 → 2 → 0`** (nhẹ trước) | `1487.6 + 256.9 + 1120.1` | `2864.6` (`+16.5 m`) | **`0.35016020`** | **`0.93842934`** | **`7878.6045`** |
+| **`0 → 2 → 1 → 0`** (nặng trước) | `1179.7 + 307.9 + 1360.5` | `2848.1` | `0.35035030` | `0.93893880` | `7882.8818` |
+
+> **Nhận xét:** Tuyến `0 → 1 → 2 → 0` dài hơn `+16.5 m` trên mạng đường một chiều nhưng lại tiêu thụ ít nhiên liệu và phát thải CO₂ ước tính thấp hơn nhờ gom điểm nhẹ (35 kg) trước và điểm nặng (100 kg) ở chặng cuối về Depot.
+
+### 5. Khóa mốc tham chiếu cố định `C_ref` và `E_ref` từ Greedy Tây Thạnh
+- Số xe hoạt động: `K_active = 3` (danh sách `routes` xuất đúng 3 tuyến hoạt động, `0` tuyến standby `[0, 0]`; đội xe khả dụng `K = 4`)
 - Tổng quãng đường: `26.0355 km` (`26035.5 m`)
 - Tổng nhiên liệu: `3.818736 L`
 - `E_ref` (tổng CO₂ ước tính): **`10.234213 kg CO₂`**
@@ -52,3 +62,9 @@
 - Chi phí cố định (`3 × 50,000`): `150,000.00 VND`
 - `C_ref` (tổng chi phí vận hành): **`235,921.57 VND`**
 - **Sai số đối chiếu giữa công thức tay và `RouteEvaluator`:** `0.000000` (khớp tuyệt đối trong sai số dấu phẩy động `< 1e-12`).
+
+| Phương án (Phường Tây Thạnh, $c_{\text{fixed}} = 50{,}000\text{ VND/xe}$) | $K_{\text{active}}$ (Tuyến `[0,0]`) | Quãng đường (`km`) | Nhiên liệu (`L`) | $E(R)$ (`kg CO₂`) | $C(R)$ (`VND`) | $F_{\text{ward}}$ ($\lambda=0.5$) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Greedy Tây Thạnh (`R_A`, mốc Ref)** | `3` (`0`) | `26.0355` | `3.818736` | `10.234213` | **`235,921.57`** | **`1.000000`** |
+| **Tách tuyến 1 sang 4 xe (`R_B`)** | `4` (`0`) | `26.9399` | `3.762338` | **`10.083065`** (`-1.48%`) | `284,652.60` (`+20.66%`) | `1.095894` |
+| **Nghiệm chứng Step 2 (`R_W`)** | `3` (`1`) | `42.3265` | `6.227921` | `16.690828` (`+63.09%`) | `290,128.22` (`+22.98%`) | `1.430325` |

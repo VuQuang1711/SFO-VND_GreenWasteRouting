@@ -16,10 +16,10 @@ from src.core.data_loader import DataLoader
 from src.core.decoder import RouteDecoder
 from src.core.validator import RouteValidator
 from src.core.evaluator import RouteEvaluator
+from src.core.greedy_baseline import GreedyNearestNeighbor
 from src.algorithms.sfo import SailfishOptimizer
 from src.algorithms.vnd import VariableNeighborhoodDescent
 from src.algorithms.hybrid_sfo_vnd import HybridSFOVND
-from src.baselines.greedy import GreedyNearestNeighbor
 
 
 class TestGreenVRPCoreAndAlgorithms(unittest.TestCase):
@@ -119,7 +119,7 @@ class TestGreenVRPCoreAndAlgorithms(unittest.TestCase):
         self.assertGreater(viol_count2, 0)
 
     def test_03_evaluator_meet_and_co2(self):
-        """Kiểm tra công thức tính tiêu thụ nhiên liệu MEET và phát thải CO2 theo ISO 14064."""
+        """Kiểm tra công thức tính tiêu thụ nhiên liệu tuyến tính giản lược và phát thải CO2 ước tính."""
         route = [0, 1, 2, 0]
         metrics = self.evaluator.evaluate_route(route)
         self.assertGreater(metrics["distance"], 0.0)
@@ -127,7 +127,7 @@ class TestGreenVRPCoreAndAlgorithms(unittest.TestCase):
         self.assertGreater(metrics["co2_kg"], 0.0)
         self.assertEqual(metrics["overload_kg"], 0.0)
 
-        # Kiểm tra tỷ lệ CO2 theo ISO 14064 (2.68 kg CO2 / lít dầu)
+        # Kiểm tra hệ số quy đổi CO2 ước tính tham khảo (2.68 kg CO2 / lít dầu)
         expected_co2 = metrics["fuel_liters"] * self.evaluator.co2_emission_factor
         self.assertAlmostEqual(metrics["co2_kg"], expected_co2, places=4)
 

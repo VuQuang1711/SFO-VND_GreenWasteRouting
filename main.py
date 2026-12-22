@@ -34,16 +34,19 @@ from src.config import (
     DEFAULT_NUMBER_OF_SARDINES,
     DEFAULT_PERCENTAGE_OF_POPULATION,
     DEFAULT_INITIAL_ATTACK_POWER,
-    DEFAULT_ATTACK_POWER_EPSILON
+    DEFAULT_ATTACK_POWER_EPSILON,
+    DEFAULT_LAMBDA_WEIGHT,
+    WARD_REF_COST_VND,
+    WARD_REF_EMISSION_KG_CO2,
 )
 from src.core.data_loader import DataLoader
 from src.core.decoder import RouteDecoder
 from src.core.evaluator import RouteEvaluator
 from src.core.validator import RouteValidator
+from src.core.greedy_baseline import GreedyNearestNeighbor
 from src.algorithms.sfo import SailfishOptimizer
 from src.algorithms.vnd import VariableNeighborhoodDescent
 from src.algorithms.hybrid_sfo_vnd import HybridSFOVND
-from src.baselines.greedy import GreedyNearestNeighbor
 from src.map.route_mapper import RouteMapper
 
 
@@ -88,39 +91,64 @@ def run_pipeline(
             raise FileNotFoundError(f"Lỗi: Không tìm thấy file dữ liệu {points_path}")
 
         data = data_loader.load_case_study(points_path, matrix_path)
+        capacity = float(data["capacity_q_max"])
+        fleet_k = int(data["fleet_k"])
+        eval_unit = "m"
         is_benchmark = False
-        print(f" -> Đã nạp thành công dữ liệu Case Study Phường Tây Thạnh với {data['dimension']} điểm thu gom rác.")
+        print(
+            f" -> Đã nạp thành công dữ liệu Case Study Phường Tây Thạnh với {data['dimension']} điểm thu gom rác "
+            f"(K={fleet_k} xe, Q={capacity:.0f} kg, distance_unit='{eval_unit}')."
+        )
     else:
         vrp_path = os.path.join(current_dir, "data", "benchmarks", "raw", "E-n33-k4.vrp")
         if not os.path.exists(vrp_path):
             raise FileNotFoundError(f"Lỗi: Không tìm thấy file benchmark {vrp_path}")
 
         data = data_loader.load_cvrplib_instance(vrp_path)
-        capacity = data["capacity_q_max"]
+        capacity = float(data["capacity_q_max"])
+        fleet_k = data["fleet_k"]
+        eval_unit = "km"
         is_benchmark = True
-        print(f" -> Đã nạp thành công bộ dữ liệu Benchmark quốc tế {data['name']} (Sức chứa Q={capacity}).")
+        print(
+            f" -> Đã nạp thành công bộ dữ liệu Benchmark quốc tế {data['name']} "
+            f"(K={fleet_k}, Sức chứa Q={capacity:.0f})."
+        )
 
-    # Khởi tạo các thành phần hạt nhân
+    # Khởi tạo các thành phần hạt nhân chuẩn hóa Step 3
     decoder = RouteDecoder(capacity_q_max=capacity, depot_index=DEPOT_INDEX)
     evaluator = RouteEvaluator(
         distance_matrix=data["distance_matrix"],
         demands=data["demands"],
         capacity_q_max=capacity,
         depot_index=DEPOT_INDEX,
-        benchmark_mode=is_benchmark
+        benchmark_mode=is_benchmark,
+        max_vehicles=fleet_k,
+        distance_unit=eval_unit,
+        c_ref=None if is_benchmark else WARD_REF_COST_VND,
+        e_ref=None if is_benchmark else WARD_REF_EMISSION_KG_CO2,
+        lambda_weight=DEFAULT_LAMBDA_WEIGHT,
     )
     validator = RouteValidator(capacity_q_max=capacity, depot_index=DEPOT_INDEX)
 
     total_customers = data["dimension"]
+    customer_ids = data.get("customer_ids")
 
-    # 2. CHẠY THUẬT TOÁN THAM ĂN (BEFORE - BASELINE)
-    print("\n[BƯỚC 2/4] Đang tính toán phương án cơ sở Before (Thuật toán Tham ăn Nearest Neighbor)...")
-    greedy = GreedyNearestNeighbor(evaluator=evaluator, capacity_q_max=capacity)
+    # 2. CHẠY THUẬT TOÁN THAM LAM CƠ SỞ (BEFORE - BASELINE)
+    print("\n[BƯỚC 2/4] Đang tính toán phương án cơ sở Before (Greedy Nearest Neighbor có ràng buộc tải trọng & số xe)...")
+    greedy = GreedyNearestNeighbor(
+        evaluator=evaluator,
+        capacity_q_max=capacity,
+        max_vehicles=fleet_k,
+        distance_unit="EUC_2D_int" if is_benchmark else "m",
+    )
     t0 = time.time()
-    res_greedy = greedy.solve(total_customers)
+    res_greedy = greedy.solve(total_customers=total_customers, customer_ids=customer_ids, max_vehicles=fleet_k)
     time_greedy = time.time() - t0
     res_greedy["runtime"] = time_greedy
-    print(f" -> Hoàn tất trong {time_greedy:.3f}s. Tổng quãng đường: {res_greedy['total_distance_km']:.2f} km.")
+    print(
+        f" -> Hoàn tất trong {time_greedy:.3f}s. Tổng quãng đường: {res_greedy['total_distance_km']:.2f} "
+        f"{'EUC_2D' if is_benchmark else 'km'} (Fitness={res_greedy['fitness']:.6f})."
+    )
 
     # 3. CHẠY SFO THUẦN
     print("\n[BƯỚC 3/4] Đang chạy thuật toán Sailfish Optimizer (SFO thuần) để tìm kiếm toàn cục...")
@@ -130,12 +158,14 @@ def run_pipeline(
         dimension=total_customers,
         number_of_sardines=num_sardines,
         max_iterations=iterations,
-        random_seed=seed
+        random_seed=seed,
+        max_vehicles=fleet_k,
+        customer_ids=customer_ids,
     )
     t0 = time.time()
     res_sfo = sfo.optimize()
     time_sfo = time.time() - t0
-    print(f" -> Hoàn tất trong {time_sfo:.3f}s. Điểm Fitness tốt nhất: {res_sfo['best_fitness']:.2f}.")
+    print(f" -> Hoàn tất trong {time_sfo:.3f}s. Điểm Fitness tốt nhất: {res_sfo['best_fitness']:.6f}.")
 
     # 4. CHẠY HYBRID SFO-VND (AFTER - ĐỀ XUẤT)
     print("\n[BƯỚC 4/4] Đang thực thi thuật toán lai đề xuất Hybrid SFO-VND (Có cơ chế Re-encoding)...")
@@ -146,19 +176,24 @@ def run_pipeline(
         number_of_sardines=num_sardines,
         max_iterations=iterations,
         vnd_trigger_interval=vnd_interval,
-        random_seed=seed
+        random_seed=seed,
+        max_vehicles=fleet_k,
+        customer_ids=customer_ids,
     )
     t0 = time.time()
     res_hybrid = hybrid.optimize()
     time_hybrid = time.time() - t0
-    print(f" -> Hoàn tất trong {time_hybrid:.3f}s. Điểm Fitness tối ưu: {res_hybrid['best_fitness']:.2f}.")
+    print(f" -> Hoàn tất trong {time_hybrid:.3f}s. Điểm Fitness tối ưu: {res_hybrid['best_fitness']:.6f}.")
 
-    # Kiểm tra tính hợp lệ của nghiệm lai
+    # Kiểm tra tính hợp lệ toàn diện 6 nhóm ràng buộc cứng của nghiệm lai
     is_valid, viol_cnt, msgs = validator.validate_solution(
         routes=res_hybrid["best_routes"],
         demands=data["demands"],
         total_customers=total_customers,
-        capacity_q_max=capacity
+        capacity_q_max=capacity,
+        max_vehicles=fleet_k,
+        distance_matrix=data["distance_matrix"],
+        customer_ids=customer_ids,
     )
 
     # 5. IN BẢNG SO SÁNH ĐỐI CHỨNG (GREEN IMPACT COMPARISON TABLE)
@@ -174,15 +209,16 @@ def run_pipeline(
     h_co2 = res_hybrid["metrics"]["total_co2_kg"]
     co2_diff = (g_co2 - h_co2) / g_co2 * 100.0 if g_co2 > 0 else 0.0
 
-    g_cost = res_greedy["fuel_cost_vnd"]
-    h_cost = res_hybrid["metrics"]["fuel_cost_vnd"]
+    g_cost = res_greedy["total_cost_vnd"]
+    h_cost = res_hybrid["metrics"]["total_cost_vnd"]
     cost_diff = (g_cost - h_cost) / g_cost * 100.0 if g_cost > 0 else 0.0
 
     g_cost_str = f"{g_cost:,.0f} đ"
     h_cost_str = f"{h_cost:,.0f} đ"
-    g_veh_str = f"{res_greedy['metrics']['active_vehicles']} xe"
+    g_veh_str = f"{res_greedy.get('active_vehicle_count', res_greedy.get('metrics', {}).get('active_vehicles', 0))} xe"
     h_veh_str = f"{res_hybrid['metrics']['active_vehicles']} xe"
-    g_util_str = f"{res_greedy['metrics']['capacity_utilization_pct']:.1f}%"
+    g_util_val = res_greedy.get("metrics", {}).get("capacity_utilization_pct", 0.0)
+    g_util_str = f"{g_util_val:.1f}%"
     h_util_str = f"{res_hybrid['metrics']['capacity_utilization_pct']:.1f}%"
     g_time_str = f"{time_greedy:.3f} s"
     h_time_str = f"{time_hybrid:.2f} s"
@@ -196,12 +232,12 @@ def run_pipeline(
     print("-" * 92)
     print(f"{'Tổng quãng đường di chuyển (km)':<38} | {g_dist:<16.2f} | {h_dist:<16.2f} | {f'Giảm {dist_diff:.2f}%':<14}")
     print(f"{'Lượng dầu Diesel tiêu thụ (Lít)':<38} | {g_fuel:<16.2f} | {h_fuel:<16.2f} | {f'Tiết kiệm {fuel_diff:.2f}%':<14}")
-    print(f"{'Lượng phát thải CO2 (ISO 14064 - kg)':<38} | {g_co2:<16.2f} | {h_co2:<16.2f} | {f'Cắt giảm {co2_diff:.2f}%':<14}")
-    print(f"{'Chi phí nhiên liệu vận hành (VNĐ)':<38} | {g_cost_str:<16} | {h_cost_str:<16} | {f'Tiết kiệm {cost_diff:.2f}%':<14}")
-    print(f"{'Số lượng xe kích hoạt':<38} | {g_veh_str:<16} | {h_veh_str:<16} | {'-':<14}")
+    print(f"{'Lượng phát thải CO2 ước tính (kg)':<38} | {g_co2:<16.2f} | {h_co2:<16.2f} | {f'Cắt giảm {co2_diff:.2f}%':<14}")
+    print(f"{'Tổng chi phí vận hành (VNĐ)':<38} | {g_cost_str:<16} | {h_cost_str:<16} | {f'Tiết kiệm {cost_diff:.2f}%':<14}")
+    print(f"{'Số lượng xe hoạt động (K_active)':<38} | {g_veh_str:<16} | {h_veh_str:<16} | {'-':<14}")
     print(f"{'Hệ số lấp đầy tải trọng bình quân':<38} | {g_util_str:<16} | {h_util_str:<16} | {'-':<14}")
     print(f"{'Thời gian tính toán CPU (giây)':<38} | {g_time_str:<16} | {h_time_str:<16} | {'-':<14}")
-    print(f"{'Tính hợp lệ 4 ràng buộc cứng':<38} | {g_valid_str:<16} | {h_valid_str:<16} | {'-':<14}")
+    print(f"{'Tính hợp lệ ràng buộc cứng':<38} | {g_valid_str:<16} | {h_valid_str:<16} | {'-':<14}")
     print("=" * 92)
 
     # 6. IN SƠ ĐỒ LỘ TRÌNH CHI TIẾT TỪNG XE (HUMAN-READABLE ROUTE BREAKDOWN)
@@ -230,7 +266,7 @@ def run_pipeline(
         color_label = color_names[(active_idx - 1) % len(color_names)]
 
         print(f"\n🚚 XE THU GOM #{active_idx} (Màu {color_label}) | Tải gom: {load:,.1f} / {capacity:,.0f} kg ({util:.1f}%) | Phục vụ {len(pts)} điểm:")
-        depot_title = points_dict.get(0, {}).get("name", "Trạm tập kết rác Sơn Kỳ") if points_dict else "Depot 0"
+        depot_title = points_dict.get(0, {}).get("name", "Trạm tập kết rác Phường Tây Thạnh") if points_dict else "Depot 0"
         print(f"   [Bắt đầu] 🏁 {depot_title}")
 
         for step, p in enumerate(pts, 1):

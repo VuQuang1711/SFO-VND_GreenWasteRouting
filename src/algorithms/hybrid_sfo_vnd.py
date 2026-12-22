@@ -10,7 +10,7 @@ Tham chiếu học thuật:
 """
 
 import time
-from typing import List, Dict, Tuple, Optional, Any
+from typing import List, Dict, Tuple, Optional, Any, Sequence
 import numpy as np
 
 from ..config import (
@@ -46,7 +46,10 @@ class HybridSFOVND:
         epsilon: float = DEFAULT_ATTACK_POWER_EPSILON,
         max_iterations: int = DEFAULT_MAX_ITERATIONS,
         vnd_trigger_interval: int = 5,
-        random_seed: Optional[int] = 42
+        random_seed: Optional[int] = 42,
+        max_vehicles: Optional[int] = None,
+        split_mode: str = "greedy",
+        customer_ids: Optional[Sequence[int]] = None,
     ):
         """
         Khởi tạo thuật toán lai SFO-VND.
@@ -69,6 +72,13 @@ class HybridSFOVND:
         self.max_iterations = int(max_iterations)
         self.vnd_trigger_interval = int(vnd_trigger_interval)
         self.random_seed = random_seed
+        self.max_vehicles: Optional[int] = (
+            int(max_vehicles)
+            if max_vehicles is not None
+            else (int(evaluator.max_vehicles) if getattr(evaluator, "max_vehicles", None) is not None else None)
+        )
+        self.split_mode = str(split_mode).strip().lower()
+        self.customer_ids = list(customer_ids) if customer_ids is not None else None
 
         # Khởi tạo bộ tìm kiếm cục bộ VND đi kèm
         self.vnd = VariableNeighborhoodDescent(
@@ -95,6 +105,22 @@ class HybridSFOVND:
 
         # Cờ kiểm soát trạng thái
         self.is_optimized: bool = False
+
+    def _decode_vector(self, vector: np.ndarray) -> List[List[int]]:
+        """Giải mã vector Random-Key có tôn trọng max_vehicles, customer_ids và ma trận có hướng."""
+        decoded = self.decoder.decode(
+            vector=vector,
+            demands=self.evaluator.demands,
+            capacity_q_max=self.decoder.capacity_q_max,
+            distance_matrix=self.evaluator.distance_matrix,
+            split_mode=self.split_mode,
+            customer_ids=self.customer_ids,
+            max_vehicles=self.max_vehicles,
+            return_detail=True,
+        )
+        if isinstance(decoded, dict):
+            return decoded["routes"] if decoded.get("is_valid", False) else []
+        return decoded
 
     def optimize(self) -> Dict[str, Any]:
         """
@@ -131,7 +157,7 @@ class HybridSFOVND:
         sf_fitness = np.zeros(self.number_of_sailfish, dtype=float)
         sf_routes: List[List[List[int]]] = []
         for i in range(self.number_of_sailfish):
-            rts = self.decoder.decode(sailfish[i], self.evaluator.demands)
+            rts = self._decode_vector(sailfish[i])
             fit = self.evaluator.calculate_fitness(rts)
             sf_fitness[i] = fit
             sf_routes.append(rts)
@@ -139,7 +165,7 @@ class HybridSFOVND:
         # Đánh giá fitness ban đầu của Cá mòi
         s_fitness = np.zeros(self.number_of_sardines, dtype=float)
         for j in range(self.number_of_sardines):
-            rts = self.decoder.decode(sardines[j], self.evaluator.demands)
+            rts = self._decode_vector(sardines[j])
             s_fitness[j] = self.evaluator.calculate_fitness(rts)
 
         # Tìm Elite Sailfish và Injured Sardine
@@ -194,13 +220,13 @@ class HybridSFOVND:
 
             # 4. Đánh giá lại toàn bộ quần thể
             for i in range(self.number_of_sailfish):
-                rts = self.decoder.decode(sailfish[i], self.evaluator.demands)
+                rts = self._decode_vector(sailfish[i])
                 fit = self.evaluator.calculate_fitness(rts)
                 sf_fitness[i] = fit
                 sf_routes[i] = rts
 
             for j in range(self.number_of_sardines):
-                rts = self.decoder.decode(sardines[j], self.evaluator.demands)
+                rts = self._decode_vector(sardines[j])
                 s_fitness[j] = self.evaluator.calculate_fitness(rts)
 
             # 5. Săn bắt và Thế chỗ (Catching & Replacement - Eq. 13)
@@ -209,7 +235,7 @@ class HybridSFOVND:
                     if s_fitness[j] < sf_fitness[i]:
                         sailfish[i] = sardines[j].copy()
                         sf_fitness[i] = s_fitness[j]
-                        sf_routes[i] = self.decoder.decode(sailfish[i], self.evaluator.demands)
+                        sf_routes[i] = self._decode_vector(sailfish[i])
 
             # 6. Kiểm tra xem có kỷ lục SFO mới không
             current_best_idx = int(np.argmin(sf_fitness))
@@ -244,7 +270,9 @@ class HybridSFOVND:
 
                     # ĐỒNG BỘ NGƯỢC (RE-ENCODING): Biến tuyến rời rạc thành vector liên tục
                     # và cập nhật trực tiếp vào cá thể Elite của SFO!
-                    reencoded_vector = self.decoder.tour_to_random_key(self.best_routes, self.dimension)
+                    reencoded_vector = self.decoder.tour_to_random_key(
+                        self.best_routes, self.dimension, customer_ids=self.customer_ids
+                    )
                     sailfish[current_best_idx] = reencoded_vector.copy()
                     sf_fitness[current_best_idx] = self.best_fitness
                     sf_routes[current_best_idx] = self.best_routes
