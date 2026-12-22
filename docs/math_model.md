@@ -24,7 +24,7 @@
 | $EF$ | Hệ số phát thải CO₂ ước tính của dầu Diesel | `kg CO₂/L` | Giá trị tham khảo giả định: `2.68 kg CO₂/L` |
 | $p_f$ | Đơn giá nhiên liệu dầu Diesel | `VND/L` | Giá trị tham khảo giả định: `22,500 VND/L` |
 | $c_{\text{fixed}}$ | Chi phí cố định cho mỗi xe hoạt động | `VND/xe` | `50,000 VND/xe` (không tính xe standby `[0, 0]`) |
-| $\lambda$ | Trọng số chuẩn hóa hàm mục tiêu vô hướng | — | Khóa cố định $\lambda = 0.5$ cho case study |
+| $\lambda$ | Trọng số chuẩn hóa hàm mục tiêu tổng hợp | — | Khóa cố định $\lambda = 0.5$ cho case study |
 | $C_{\text{ref}}, E_{\text{ref}}$ | Mốc tham chiếu chi phí và CO₂ cố định | `VND`, `kg CO₂` | Tính từ nghiệm Greedy Tây Thạnh (`K_active = 3`) |
 
 ---
@@ -55,7 +55,7 @@ Khi đó: tổng số xe khả dụng là $K = 4$, nhưng số xe thực sự xu
 
 ---
 
-## 3. Các ràng buộc cứng (Hard Constraints)
+## 3. Các ràng buộc nghiệm hợp lệ
 
 1. **Phục vụ đúng một lần (Coverage & Uniqueness):** Mỗi khách hàng $i \in N$ thuộc đúng một tuyến của đúng một xe (không bỏ sót, không trùng lặp, không có ID lạ):
    $$\sum_{k=1}^{K} z_{ik} = 1 \quad (\forall i \in N)$$
@@ -69,7 +69,7 @@ Khi đó: tổng số xe khả dụng là $K = 4$, nhưng số xe thực sự xu
 
 ## 4. Hai chế độ đánh giá tách biệt (`src/core/evaluator.py`)
 
-| Tiêu chí | Chế độ A — Benchmark CVRPLIB (`benchmark_mode=True`) | Chế độ B — Phường Tây Thạnh (`benchmark_mode=False`) |
+| Tiêu chí | Chế độ đối chứng Benchmark CVRPLIB (`benchmark_mode=True`) | Chế độ đánh giá Xanh cấp phường (`benchmark_mode=False`) |
 | :--- | :--- | :--- |
 | Đầu vào khoảng cách | Ma trận `EUC_2D` làm tròn nguyên `nint` | Ma trận đường ô tô có hướng OSMnx (`distance_unit='m'`, chia `1000` sang `km`) |
 | Hàm mục tiêu | $F_{\text{CVRPLIB}}(R) = \sum_{r \in R} \sum_{(i,j) \in r} d_{ij}$ | $F_{\text{ward}}(R) = \lambda \frac{C(R)}{C_{\text{ref}}} + (1 - \lambda) \frac{E(R)}{E_{\text{ref}}}$ |
@@ -87,9 +87,9 @@ Khi đó: tổng số xe khả dụng là $K = 4$, nhưng số xe thực sự xu
   $$E(R) = EF \cdot \sum_{k} \sum_{(i,j) \in r_k} \text{Fuel}_{ij}^{k}$$
 - **Tổng chi phí vận hành (đơn vị `VND`):** *(loại bỏ $c_{\text{hour}} \cdot T(R)$ do chưa có dữ liệu vận tốc giao thông thực tế)*
   $$C(R) = p_f \cdot \sum_{k} \sum_{(i,j) \in r_k} \text{Fuel}_{ij}^{k} + c_{\text{fixed}} \cdot K_{\text{active}}$$
-- **Hàm mục tiêu vô hướng chuẩn hóa (khóa $\lambda = 0.5$):**
+- **Hàm mục tiêu tổng hợp chuẩn hóa (khóa $\lambda = 0.5$):**
   $$F_{\text{ward}}(R) = \lambda \cdot \frac{C(R)}{C_{\text{ref}}} + (1 - \lambda) \cdot \frac{E(R)}{E_{\text{ref}}}$$
-  Kiểm tra thứ nguyên: `(L/km) × km = L`; `L × (kg CO₂/L) = kg CO₂`; `L × (VND/L) = VND`; `C/C_ref` và `E/E_ref` không thứ nguyên nên cộng tuyến tính hợp lệ.
+  Kiểm tra đơn vị tính: `(L/km) × km = L`; `L × (kg CO₂/L) = kg CO₂`; `L × (VND/L) = VND`; `C/C_ref` và `E/E_ref` không có đơn vị nên cộng tuyến tính hợp lệ.
   Mốc tham chiếu khóa cố định từ nghiệm cơ sở Greedy Tây Thạnh (`K_active = 3`): $C_{\text{ref}} = 235{,}921.57\text{ VND}$, $E_{\text{ref}} = 10.234213\text{ kg CO}_2$ $\Rightarrow F_{\text{ward}}(R_{\text{Greedy}}) = 1.000000$.
 
 ---
@@ -99,9 +99,17 @@ Khi đó: tổng số xe khả dụng là $K = 4$, nhưng số xe thực sự xu
 Gọi $\text{Fuel}(R) = \sum_{k=1}^{K_{\text{active}}} \sum_{(i,j) \in r_k} \text{Fuel}_{ij}^{k}$ là tổng nhiên liệu tiêu thụ toàn đội xe. Ta có:
 $$E(R) = EF \cdot \text{Fuel}(R), \qquad C(R) = p_f \cdot \text{Fuel}(R) + c_{\text{fixed}} \cdot K_{\text{active}} = \frac{p_f}{EF}\, E(R) + c_{\text{fixed}} \cdot K_{\text{active}}$$
 
-Từ biểu thức trên rút ra hai hệ quả học thuật quan trọng:
-1. **Khi số xe hoạt động $K_{\text{active}}$ cố định:** Phần chi phí nhiên liệu biến đổi $p_f \cdot \text{Fuel}(R)$ và phát thải $E(R) = EF \cdot \text{Fuel}(R)$ **đồng biến tuyến tính tuyệt đối** theo tỷ số hằng định $p_f / EF = 22{,}500 / 2.68 \approx 8{,}395.52\text{ VND/kg CO}_2$. Do đó, giữa các nghiệm có cùng $K_{\text{active}}$, giảm nhiên liệu sẽ đồng thời làm giảm cả $C(R)$ lẫn $E(R)$ (không có mâu thuẫn nội tại giữa tiền dầu và CO₂).
-2. **Khi số xe hoạt động $K_{\text{active}}$ thay đổi:** Xuất hiện **sự đánh đổi thực sự (trade-off)** nhờ thành phần $c_{\text{fixed}} \cdot K_{\text{active}}$. Nếu điều thêm 1 xe xuất bến (ví dụ tăng từ $K_{\text{active}} = 3$ lên $4$), tải trọng tích lũy $L_{ij}^k$ trên các chặng giảm xuống giúp giảm nhẹ $\text{Fuel}(R)$ và $E(R)$, nhưng tổng chi phí $C(R)$ lại tăng thêm $+50{,}000\text{ VND}$ chi phí xuất bến cố định. Trọng số $\lambda \in [0, 1]$ điều chỉnh mức ưu tiên giữa tiết kiệm tổng chi phí (ưu tiên gộp ít xe) và giảm phát thải/tải tích lũy.
+Từ biểu thức trên rút ra hai nhận xét:
+1. **Khi số xe hoạt động $K_{\text{active}}$ cố định:** Phần chi phí nhiên liệu biến đổi $p_f \cdot \text{Fuel}(R)$ và phát thải $E(R) = EF \cdot \text{Fuel}(R)$ **tỷ lệ thuận hoàn toàn** theo tỷ số cố định $p_f / EF = 22{,}500 / 2.68 \approx 8{,}395.52\text{ VND/kg CO}_2$. Do đó, giữa các nghiệm có cùng $K_{\text{active}}$, giảm nhiên liệu sẽ đồng thời giảm cả $C(R)$ lẫn $E(R)$.
+2. **Khi số xe hoạt động $K_{\text{active}}$ thay đổi:** Xuất hiện **sự đánh đổi ngược chiều** nhờ thành phần $c_{\text{fixed}} \cdot K_{\text{active}}$. Thực nghiệm trực tiếp trên dữ liệu Phường Tây Thạnh ($c_{\text{fixed}} = 50{,}000\text{ VND/xe}$):
+
+| Phương án (Phường Tây Thạnh) | $K_{\text{active}}$ | Quãng đường (`km`) | Nhiên liệu (`L`) | Phát thải $E(R)$ (`kg CO₂`) | Chi phí $C(R)$ (`VND`) | $F_{\text{ward}}$ ($\lambda=0.0$) | $F_{\text{ward}}$ ($\lambda=0.5$) | $F_{\text{ward}}$ ($\lambda=1.0$) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **$R_A$ — Greedy Tây Thạnh** | `3` (1 standby) | `26.0355` | `3.818736` | `10.234213` | **`235,921.57`** | `1.000000` | **`1.000000`** | **`1.000000`** |
+| **$R_B$ — Tách tuyến 1 (4 xe)** | `4` (0 standby) | `26.9399` | `3.762338` | **`10.083065`** (`-1.48%`) | `284,652.60` (`+20.66%`) | **`0.985231`** | `1.095894` | `1.206556` |
+| **$R_W$ — Nghiệm chứng Step 2** | `3` (1 standby) | `42.3265` | `6.227921` | `16.690828` (`+63.09%`) | `290,128.22` (`+22.98%`) | `1.630885` | `1.430325` | `1.229766` |
+
+Khi tách tuyến 1 để dùng 4 xe hoạt động ($R_B$), tải trọng tích lũy trên xe nhẹ hơn nên phát thải CO₂ giảm `-1.48%` dù quãng đường tăng `+0.9044 km`, đổi lại tổng chi phí tăng `+20.66%` do cộng thêm `50,000 VND` chi phí cố định xe thứ 4. Trọng số $\lambda \in [0, 1]$ điều chỉnh mức ưu tiên giữa tiết kiệm chi phí (ưu tiên ít xe) và giảm phát thải (Bektaş & Laporte, 2011).
 
 ---
 
