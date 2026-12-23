@@ -24,7 +24,7 @@
     "fuel_cost_vnd": 1057.68,
     "fixed_cost_vnd": 150000.0,
     "total_cost_vnd": 151057.68,
-    "runtime_seconds": 0.000698
+    "runtime_seconds": 0.000338
   },
   "comparison_vs_step2_witness": {
     "step2_witness_routes": [
