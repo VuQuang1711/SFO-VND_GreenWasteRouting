@@ -1,8 +1,9 @@
+2c540eb repush
 ============================= test session starts =============================
-platform win32 -- Python 3.13.14, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\QUANG\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\python.exe
+platform win32 -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\Asus\AppData\Local\Programs\Python\Python314\python.exe
 cachedir: .pytest_cache
-rootdir: E:\15DHKHDL03\2026-2027\HKI_26_27\SFO_VND\Source
-plugins: anyio-4.16.0, langsmith-0.16.2, platformdirs-4.14.8
+rootdir: C:\Users\Asus\SFO-VND_GreenWasteRouting
+plugins: anyio-4.16.0
 collecting ... collected 61 items
 
 tests/test_core_and_algorithms.py::TestGreenVRPCoreAndAlgorithms::test_01_decoder_logic PASSED [  1%]
@@ -67,4 +68,4 @@ tests/test_toy_instance.py::test_unreachable_node PASSED                 [ 96%]
 tests/test_toy_instance.py::test_vehicles_exceed_fleet_size PASSED       [ 98%]
 tests/test_toy_instance.py::test_duplicate_or_omitted_customer PASSED    [100%]
 
-============================= 61 passed in 1.44s ==============================
+============================= 61 passed in 3.52s ==============================
